@@ -25,6 +25,18 @@
         "data": {
           "password": "Passwort"
         }
+      },
+      "link": {
+        "title": "Kasse und Bestellungen verbinden",
+        "description": "Suche und Warenkorb sind bereit. Für Lieferzeit, Kasse, Bestellungen und Reklamationen verlangt Knuspr eine eigene Anmeldung im Browser.",
+        "menu_options": {
+          "connect": "Jetzt bei Knuspr anmelden",
+          "later": "Später"
+        }
+      },
+      "reconfigure": {
+        "title": "Kasse und Bestellungen verbinden",
+        "description": "Im nächsten Schritt öffnet sich die Anmeldeseite von Knuspr. Melde dich dort an und erlaube den Zugriff."
       }
     },
     "error": {
@@ -34,7 +46,10 @@
     "abort": {
       "already_configured": "Dieses Knuspr-Konto ist schon eingerichtet.",
       "single_instance_allowed": "Knuspr ist schon eingerichtet.",
-      "reauth_successful": "Die Anmeldung wurde erneuert."
+      "reauth_successful": "Die Anmeldung wurde erneuert.",
+      "reconfigure_successful": "Knuspr ist verbunden.",
+      "cannot_connect": "Knuspr hat die Verbindung nicht hergestellt. Bitte später noch einmal versuchen.",
+      "access_denied": "Die Anmeldung wurde abgebrochen."
     }
   },
   "options": {

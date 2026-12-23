@@ -31,7 +31,8 @@ Bei [Knuspr](https://www.knuspr.de) einkaufen, ohne das Dashboard zu verlassen: 
 1. **Einstellungen → Marketplace**: dieses Repository als eigenes Repository vom Typ *Integration* hinzufügen und herunterladen.
 2. Home Assistant neu starten.
 3. **Einstellungen → Geräte & Dienste → Integration hinzufügen → Knuspr Shop**.
-4. Im Dashboard die Karte **Knuspr Shop** hinzufügen. Eine Ressource muss nicht eingetragen werden.
+4. Für Lieferzeit, Kasse und Bestellungen auf **Jetzt bei Knuspr anmelden** klicken und den Zugriff erlauben. Das geht auch später über **Neu konfigurieren**.
+5. Im Dashboard die Karte **Knuspr Shop** hinzufügen. Eine Ressource muss nicht eingetragen werden.
 
 ## Karte
 

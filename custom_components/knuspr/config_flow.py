@@ -1,13 +1,17 @@
 """Einrichtung der Knuspr-Integration."""
 from __future__ import annotations
 
+import logging
+import time
 from collections.abc import Mapping
 from typing import Any
 
 import aiohttp
 import voluptuous as vol
 
-from homeassistant.config_entries import ConfigEntry, ConfigFlow, ConfigFlowResult, OptionsFlow
+from homeassistant.config_entries import (
+    SOURCE_RECONFIGURE, ConfigEntry, ConfigFlow, ConfigFlowResult, OptionsFlow,
+)
 from homeassistant.const import CONF_EMAIL, CONF_PASSWORD
 from homeassistant.core import callback
 from homeassistant.helpers.aiohttp_client import async_create_clientsession
@@ -16,7 +20,13 @@ from homeassistant.helpers.selector import (
 )
 
 from .api import KnusprAuthError, KnusprError, ShopClient
-from .const import CONF_ADMIN_ONLY, DOMAIN, ROHLIK_DOMAIN, ROHLIK_SITE
+from .const import (
+    CONF_ADMIN_ONLY, CONF_CLIENT_ID, CONF_CLIENT_SECRET, CONF_OAUTH_TOKEN, DOMAIN,
+    ROHLIK_DOMAIN, ROHLIK_SITE,
+)
+from .oauth import KnusprOAuth, async_register_client
+
+_LOGGER = logging.getLogger(__name__)
 
 PASSWORD = TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD, autocomplete="current-password"))
 LOGIN_SCHEMA = vol.Schema(
@@ -33,6 +43,12 @@ class KnusprConfigFlow(ConfigFlow, domain=DOMAIN):
     """Anmeldung mit eigenen Zugangsdaten oder mit denen der Rohlík-Integration."""
 
     VERSION = 1
+
+    def __init__(self) -> None:
+        """Zwischenstand der Einrichtung."""
+        self._data: dict[str, Any] = {}
+        self._oauth: KnusprOAuth | None = None
+        self._external: dict[str, Any] = {}
 
     @staticmethod
     @callback
@@ -95,9 +111,67 @@ class KnusprConfigFlow(ConfigFlow, domain=DOMAIN):
     async def _create(self, user_id: str, email: str, password: str) -> ConfigFlowResult:
         await self.async_set_unique_id(user_id)
         self._abort_if_unique_id_configured()
-        return self.async_create_entry(
-            title="Knuspr", data={CONF_EMAIL: email, CONF_PASSWORD: password}
-        )
+        self._data = {CONF_EMAIL: email, CONF_PASSWORD: password}
+        return await self.async_step_link()
+
+    async def async_step_link(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Verbindung für Kasse und Bestellungen jetzt oder später."""
+        return self.async_show_menu(step_id="link", menu_options=["connect", "later"])
+
+    async def async_step_later(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Ohne Kasse und Bestellungen einrichten."""
+        return self.async_create_entry(title="Knuspr", data=self._data)
+
+    async def async_step_reconfigure(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Verbindung für Kasse und Bestellungen herstellen oder erneuern."""
+        if user_input is None:
+            return self.async_show_form(step_id="reconfigure", data_schema=vol.Schema({}))
+        return await self.async_step_connect()
+
+    async def async_step_connect(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Anmeldung im Browser auf der Seite von Knuspr."""
+        if user_input is not None and "state" in user_input:
+            self._external = user_input
+            return self.async_external_step_done(
+                next_step_id="rejected" if "error" in user_input else "finish"
+            )
+        if self._oauth is None:
+            try:
+                client_id, client_secret = await async_register_client(self.hass)
+            except KnusprError:
+                return self.async_abort(reason="cannot_connect")
+            self._oauth = KnusprOAuth(self.hass, client_id, client_secret)
+        url = await self._oauth.async_generate_authorize_url(self.flow_id)
+        return self.async_external_step(step_id="connect", url=url)
+
+    async def async_step_rejected(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Anmeldung wurde abgebrochen."""
+        return self.async_abort(reason="access_denied")
+
+    async def async_step_finish(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Code gegen Token tauschen und speichern."""
+        assert self._oauth is not None
+        try:
+            token = await self._oauth.async_resolve_external_data(self._external)
+            token["expires_in"] = int(token.get("expires_in") or 300)
+        except (aiohttp.ClientError, TimeoutError, ValueError) as err:
+            _LOGGER.error("Knuspr hat kein Token geliefert: %s", type(err).__name__)
+            return self.async_abort(reason="cannot_connect")
+        token["expires_at"] = time.time() + token["expires_in"]
+        if not token.get("refresh_token"):
+            _LOGGER.warning("Knuspr erlaubt keine dauerhafte Verbindung; sie läuft bald ab")
+        update = {
+            CONF_CLIENT_ID: self._oauth.client_id,
+            CONF_CLIENT_SECRET: self._oauth.client_secret,
+            CONF_OAUTH_TOKEN: token,
+        }
+        if self.source == SOURCE_RECONFIGURE:
+            return self.async_update_reload_and_abort(
+                self._get_reconfigure_entry(), data_updates=update
+            )
+        return self.async_create_entry(title="Knuspr", data={**self._data, **update})
 
     async def async_step_reauth(self, entry_data: Mapping[str, Any]) -> ConfigFlowResult:
         """Neue Anmeldung nötig."""

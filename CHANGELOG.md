@@ -1,5 +1,9 @@
 # Änderungen
 
+## 0.1.1
+
+- Kasse, Lieferzeit, Bestellungen und Reklamationen: Anmeldung im Browser auf der Seite von Knuspr (OAuth), weil Knuspr E-Mail und Passwort für diese Schnittstelle nicht mehr annimmt
+
 ## 0.1.0
 
 Erste Testversion.

@@ -25,6 +25,18 @@
         "data": {
           "password": "Password"
         }
+      },
+      "link": {
+        "title": "Connect checkout and orders",
+        "description": "Search and cart are ready. For delivery slots, checkout, orders and claims, Knuspr requires a separate sign-in in the browser.",
+        "menu_options": {
+          "connect": "Sign in to Knuspr now",
+          "later": "Later"
+        }
+      },
+      "reconfigure": {
+        "title": "Connect checkout and orders",
+        "description": "The Knuspr sign-in page opens in the next step. Sign in there and allow access."
       }
     },
     "error": {
@@ -34,7 +46,10 @@
     "abort": {
       "already_configured": "This Knuspr account is already set up.",
       "single_instance_allowed": "Knuspr is already set up.",
-      "reauth_successful": "The login was renewed."
+      "reauth_successful": "The login was renewed.",
+      "reconfigure_successful": "Knuspr is connected.",
+      "cannot_connect": "Knuspr did not establish the connection. Please try again later.",
+      "access_denied": "The sign-in was cancelled."
     }
   },
   "options": {

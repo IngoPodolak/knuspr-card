@@ -6,6 +6,7 @@ import json
 import logging
 import re
 import time
+from collections.abc import Awaitable, Callable
 from typing import Any
 from urllib.parse import quote
 
@@ -488,9 +489,11 @@ def parse_rpc(content_type: str, text: str, request_id: int) -> dict[str, Any]:
 class McpClient:
     """Kleiner Client für die offizielle Knuspr-Schnittstelle (MCP über HTTP)."""
 
-    def __init__(self, session: aiohttp.ClientSession, email: str, password: str) -> None:
+    def __init__(
+        self, session: aiohttp.ClientSession, token: Callable[..., Awaitable[str]]
+    ) -> None:
         self._session = session
-        self._auth = {"rhl-email": email, "rhl-pass": password}
+        self._token = token
         self._session_id: str | None = None
         self._protocol = "2025-06-18"
         self._ready = False
@@ -502,7 +505,7 @@ class McpClient:
             "Accept": "application/json, text/event-stream",
             "Content-Type": "application/json",
             "User-Agent": f"ha-knuspr/{VERSION}",
-            **self._auth,
+            "Authorization": f"Bearer {await self._token()}",
         }
         if self._session_id:
             headers["Mcp-Session-Id"] = self._session_id
@@ -521,16 +524,22 @@ class McpClient:
         except (aiohttp.ClientError, TimeoutError) as err:
             raise KnusprConnectionError("Die Knuspr-Schnittstelle ist nicht erreichbar.") from err
 
-    async def _rpc(self, method: str, params: dict[str, Any]) -> dict[str, Any]:
+    async def _rpc(
+        self, method: str, params: dict[str, Any], renewed: bool = False
+    ) -> dict[str, Any]:
         self._next_id += 1
         request_id = self._next_id
         status, content_type, text, session_id = await self._post(
             {"jsonrpc": "2.0", "id": request_id, "method": method, "params": params}
         )
+        if status == 401 and not renewed:
+            # Abgelehnt heißt: nicht ausgeführt. Mit frischem Token einmal wiederholen.
+            await self._token(force=True)
+            return await self._rpc(method, params, renewed=True)
         if status in (401, 403):
             raise KnusprAuthError(
                 "Die Knuspr-Schnittstelle hat die Anmeldung abgelehnt. "
-                "Eventuell wartet eine Bestätigungsmail von Knuspr auf dich."
+                "Bitte in der Integration „Neu konfigurieren“ wählen."
             )
         if status == 404 and self._session_id:
             self._reset()

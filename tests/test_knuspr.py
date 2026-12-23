@@ -84,7 +84,7 @@ def test_parse_rpc_sse():
 
 
 def make_shop(session):
-    return KnusprShop(ShopClient(session, **CREDS), McpClient(session, **CREDS))
+    return KnusprShop(ShopClient(session, **CREDS), McpClient(session, AsyncMock(return_value="t")))
 
 
 async def test_relogin_after_401(hass, aioclient_mock):
@@ -164,7 +164,7 @@ async def test_mcp_call(hass, aioclient_mock):
         return AiohttpClientMockResponse(method, url, json=body, headers={"Content-Type": "application/json", "Mcp-Session-Id": "s"})
 
     aioclient_mock.post(MCP_URL, side_effect=respond)
-    client = McpClient(async_get_clientsession(hass), **CREDS)
+    client = McpClient(async_get_clientsession(hass), AsyncMock(return_value="t"))
     assert (await client.call("get_cart"))["a"] == 1
     assert calls == ["initialize", "notifications/initialized", "tools/call"]
 
@@ -191,6 +191,8 @@ async def test_flow_reuse_and_websocket(hass, frontend, aioclient_mock, hass_ws_
     flow = await hass.config_entries.flow.async_configure(flow["flow_id"], {"next_step_id": "reuse"})
     assert flow["type"] == "form"  # erst nach Bestätigung wird kopiert
     flow = await hass.config_entries.flow.async_configure(flow["flow_id"], {})
+    assert flow["type"] == "menu" and flow["step_id"] == "link"
+    flow = await hass.config_entries.flow.async_configure(flow["flow_id"], {"next_step_id": "later"})
     assert flow["type"] == "create_entry"
     await hass.async_block_till_done()
     entry = hass.config_entries.async_entries(DOMAIN)[0]
@@ -212,3 +214,48 @@ async def test_flow_manual_wrong_password(hass, frontend, aioclient_mock):
     assert flow["step_id"] == "login"
     flow = await hass.config_entries.flow.async_configure(flow["flow_id"], CREDS)
     assert flow["errors"] == {"base": "invalid_auth"}
+
+
+async def test_mcp_renews_token_once(hass, aioclient_mock):
+    aioclient_mock.post(MCP_URL, status=401)
+    token = AsyncMock(return_value="t")
+    with pytest.raises(KnusprAuthError):
+        await McpClient(async_get_clientsession(hass), token).call("get_cart")
+    assert sum(1 for call in token.await_args_list if call.kwargs.get("force")) == 1
+
+
+async def test_connect_and_refresh(hass, frontend, aioclient_mock):
+    from custom_components.knuspr.const import REGISTER_URL, TOKEN_URL
+    from homeassistant.helpers.config_entry_oauth2_flow import _encode_jwt
+    from yarl import URL
+
+    await setup_deps(hass)
+    hass.config.components.add("my")
+    aioclient_mock.post(LOGIN, json={"status": 200, "data": {"user": {"id": 1}}})
+    aioclient_mock.post(REGISTER_URL, status=201, json={"client_id": "abc", "client_secret": "s"})
+    aioclient_mock.post(TOKEN_URL, json={"access_token": "a1", "refresh_token": "r1", "expires_in": 300})
+    entry = MockConfigEntry(domain=DOMAIN, data=CREDS, unique_id="1")
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    with pytest.raises(KnusprAuthError, match="Neu konfigurieren"):
+        await entry.runtime_data.mcp.call("get_checkout")
+
+    flow = await entry.start_reconfigure_flow(hass)
+    flow = await hass.config_entries.flow.async_configure(flow["flow_id"], {})
+    assert flow["type"] == "external"
+    query = URL(flow["url"]).query
+    assert query["client_id"] == "abc" and query["code_challenge_method"] == "S256" and query["resource"] == MCP_URL
+    state = {"flow_id": flow["flow_id"], "redirect_uri": query["redirect_uri"]}
+    assert _encode_jwt(hass, state)
+    flow = await hass.config_entries.flow.async_configure(flow["flow_id"], {"code": "c", "state": state})
+    flow = await hass.config_entries.flow.async_configure(flow["flow_id"])
+    assert flow["reason"] == "reconfigure_successful"
+    await hass.async_block_till_done()
+    assert entry.data["email"] == CREDS["email"] and entry.data["token"]["access_token"] == "a1"
+
+    aioclient_mock.clear_requests()
+    aioclient_mock.post(TOKEN_URL, json={"access_token": "a2", "expires_in": 300})
+    provider = entry.runtime_data.mcp._token
+    assert await provider() == "a1"
+    assert await provider(force=True) == "a2"
+    assert entry.data["token"]["refresh_token"] == "r1"

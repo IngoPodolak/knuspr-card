@@ -17,6 +17,7 @@ from homeassistant.helpers.typing import ConfigType
 
 from .api import KnusprAuthError, KnusprError, McpClient, ShopClient
 from .const import CARD_FILE, DOMAIN, STATIC_URL, VERSION
+from .oauth import TokenProvider
 from .shop import KnusprShop
 from .websocket import async_register
 
@@ -52,7 +53,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: KnusprConfigEntry) -> bo
         raise ConfigEntryNotReady(str(err)) from err
     # Eigene Sitzung, damit Shop-Cookies nie an die MCP-Schnittstelle gehen und umgekehrt.
     mcp = McpClient(
-        async_create_clientsession(hass, cookie_jar=aiohttp.DummyCookieJar()), email, password
+        async_create_clientsession(hass, cookie_jar=aiohttp.DummyCookieJar()),
+        TokenProvider(hass, entry),
     )
     entry.runtime_data = KnusprShop(web, mcp)
     return True

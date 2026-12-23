@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 DOMAIN = "knuspr"
-VERSION = "0.1.0"
+VERSION = "0.1.1"
 
 BASE_URL = "https://www.knuspr.de"
 CDN_URL = "https://cdn.knuspr.de"
@@ -16,3 +16,12 @@ CONF_ADMIN_ONLY = "admin_only"
 
 STATIC_URL = "/knuspr_static"
 CARD_FILE = "knuspr-card.js"
+
+# Anmeldung an der offiziellen Schnittstelle (OAuth)
+AUTHORIZE_URL = "https://identity.knuspr.de/oauth2/authorize"
+TOKEN_URL = "https://identity.knuspr.de/oauth2/token"
+REGISTER_URL = "https://identity.knuspr.de/connect/register"
+SCOPES = "openid email roles"
+CONF_CLIENT_ID = "client_id"
+CONF_CLIENT_SECRET = "client_secret"
+CONF_OAUTH_TOKEN = "token"
