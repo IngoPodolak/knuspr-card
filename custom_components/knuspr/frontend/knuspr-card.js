@@ -3,7 +3,7 @@
  * Inoffizielles Projekt, nicht von Knuspr. Produktbilder lädt der Browser direkt von Knuspr.
  * https://github.com/IngoPodolak/knuspr-card
  */
-const VERSION = "0.1.1";
+const VERSION = "0.1.2";
 const ICONS = {"basket":"M5.5,21C4.72,21 4.04,20.55 3.71,19.9V19.9L1.1,10.44L1,10A1,1 0 0,1 2,9H6.58L11.18,2.43C11.36,2.17 11.66,2 12,2C12.34,2 12.65,2.17 12.83,2.44L17.42,9H22A1,1 0 0,1 23,10L22.96,10.29L20.29,19.9C19.96,20.55 19.28,21 18.5,21H5.5M12,4.74L9,9H15L12,4.74M12,13A2,2 0 0,0 10,15A2,2 0 0,0 12,17A2,2 0 0,0 14,15A2,2 0 0,0 12,13Z","search":"M9.5,3A6.5,6.5 0 0,1 16,9.5C16,11.11 15.41,12.59 14.44,13.73L14.71,14H15.5L20.5,19L19,20.5L14,15.5V14.71L13.73,14.44C12.59,15.41 11.11,16 9.5,16A6.5,6.5 0 0,1 3,9.5A6.5,6.5 0 0,1 9.5,3M9.5,5C7,5 5,7 5,9.5C5,12 7,14 9.5,14C12,14 14,12 14,9.5C14,7 12,5 9.5,5Z","heart":"M12,21.35L10.55,20.03C5.4,15.36 2,12.27 2,8.5C2,5.41 4.42,3 7.5,3C9.24,3 10.91,3.81 12,5.08C13.09,3.81 14.76,3 16.5,3C19.58,3 22,5.41 22,8.5C22,12.27 18.6,15.36 13.45,20.03L12,21.35Z","heartO":"M12.1,18.55L12,18.65L11.89,18.55C7.14,14.24 4,11.39 4,8.5C4,6.5 5.5,5 7.5,5C9.04,5 10.54,6 11.07,7.36H12.93C13.46,6 14.96,5 16.5,5C18.5,5 20,6.5 20,8.5C20,11.39 16.86,14.24 12.1,18.55M16.5,3C14.76,3 13.09,3.81 12,5.08C10.91,3.81 9.24,3 7.5,3C4.42,3 2,5.41 2,8.5C2,12.27 5.4,15.36 10.55,20.03L12,21.35L13.45,20.03C18.6,15.36 22,12.27 22,8.5C22,5.41 19.58,3 16.5,3Z","plus":"M19,13H13V19H11V13H5V11H11V5H13V11H19V13Z","minus":"M19,13H5V11H19V13Z","trash":"M6,19A2,2 0 0,0 8,21H16A2,2 0 0,0 18,19V7H6V19M8,9H16V19H8V9M15.5,4L14.5,3H9.5L8.5,4H5V6H19V4H15.5Z","close":"M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z","back":"M20,11V13H8L13.5,18.5L12.08,19.92L4.16,12L12.08,4.08L13.5,5.5L8,11H20Z","next":"M4,11V13H16L10.5,18.5L11.92,19.92L19.84,12L11.92,4.08L10.5,5.5L16,11H4Z","chev":"M8.59,16.58L13.17,12L8.59,7.41L10,6L16,12L10,18L8.59,16.58Z","truck":"M3,13.5L2.25,12H7.5L6.9,10.5H2L1.25,9H9.05L8.45,7.5H1.11L0.25,6H4A2,2 0 0,1 6,4H18V8H21L24,12V17H22A3,3 0 0,1 19,20A3,3 0 0,1 16,17H12A3,3 0 0,1 9,20A3,3 0 0,1 6,17H4V13.5H3M19,18.5A1.5,1.5 0 0,0 20.5,17A1.5,1.5 0 0,0 19,15.5A1.5,1.5 0 0,0 17.5,17A1.5,1.5 0 0,0 19,18.5M20.5,9.5H18V12H22.46L20.5,9.5M9,18.5A1.5,1.5 0 0,0 10.5,17A1.5,1.5 0 0,0 9,15.5A1.5,1.5 0 0,0 7.5,17A1.5,1.5 0 0,0 9,18.5Z","home":"M10,20V14H14V20H19V12H22L12,3L2,12H5V20H10Z","percent":"M18.5,3.5L3.5,18.5L5.5,20.5L20.5,5.5M7,4A3,3 0 0,0 4,7A3,3 0 0,0 7,10A3,3 0 0,0 10,7A3,3 0 0,0 7,4M17,14A3,3 0 0,0 14,17A3,3 0 0,0 17,20A3,3 0 0,0 20,17A3,3 0 0,0 17,14Z","grid":"M3,11H11V3H3M3,21H11V13H3M13,21H21V13H13M13,3V11H21V3","list":"M17,9H7V7H17M17,13H7V11H17M14,17H7V15H14M12,3A1,1 0 0,1 13,4A1,1 0 0,1 12,5A1,1 0 0,1 11,4A1,1 0 0,1 12,3M19,3H14.82C14.4,1.84 13.3,1 12,1C10.7,1 9.6,1.84 9.18,3H5A2,2 0 0,0 3,5V19A2,2 0 0,0 5,21H19A2,2 0 0,0 21,19V5A2,2 0 0,0 19,3Z","repeat":"M17,17H7V14L3,18L7,22V19H19V13H17M7,7H17V10L21,6L17,2V5H5V11H7V7Z","alert":"M11,15H13V17H11V15M11,7H13V13H11V7M12,2C6.47,2 2,6.5 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M12,20A8,8 0 0,1 4,12A8,8 0 0,1 12,4A8,8 0 0,1 20,12A8,8 0 0,1 12,20Z","clock":"M12,20A8,8 0 0,0 20,12A8,8 0 0,0 12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20M12,2A10,10 0 0,1 22,12A10,10 0 0,1 12,22C6.47,22 2,17.5 2,12A10,10 0 0,1 12,2M12.5,7V12.25L17,14.92L16.25,16.15L11,13V7H12.5Z","cart":"M17,18C15.89,18 15,18.89 15,20A2,2 0 0,0 17,22A2,2 0 0,0 19,20C19,18.89 18.1,18 17,18M1,2V4H3L6.6,11.59L5.24,14.04C5.09,14.32 5,14.65 5,15A2,2 0 0,0 7,17H19V15H7.42A0.25,0.25 0 0,1 7.17,14.75C7.17,14.7 7.18,14.66 7.2,14.63L8.1,13H15.55C16.3,13 16.96,12.58 17.3,11.97L20.88,5.5C20.95,5.34 21,5.17 21,5A1,1 0 0,0 20,4H5.21L4.27,2M7,18C5.89,18 5,18.89 5,20A2,2 0 0,0 7,22A2,2 0 0,0 9,20C9,18.89 8.1,18 7,18Z","open":"M14,3V5H17.59L7.76,14.83L9.17,16.24L19,6.41V10H21V3M19,19H5V5H12V3H5C3.89,3 3,3.9 3,5V19A2,2 0 0,0 5,21H19A2,2 0 0,0 21,19V12H19V19Z","check":"M21,7L9,19L3.5,13.5L4.91,12.09L9,16.17L19.59,5.59L21,7Z","pin":"M12,11.5A2.5,2.5 0 0,1 9.5,9A2.5,2.5 0 0,1 12,6.5A2.5,2.5 0 0,1 14.5,9A2.5,2.5 0 0,1 12,11.5M12,2A7,7 0 0,0 5,9C5,14.25 12,22 12,22C12,22 19,14.25 19,9A7,7 0 0,0 12,2Z","card":"M20,8H4V6H20M20,18H4V12H20M20,4H4C2.89,4 2,4.89 2,6V18A2,2 0 0,0 4,20H20A2,2 0 0,0 22,18V6C22,4.89 21.1,4 20,4Z","note":"M20,2A2,2 0 0,1 22,4V16A2,2 0 0,1 20,18H6L2,22V4C2,2.89 2.9,2 4,2H20M4,4V17.17L5.17,16H20V4H4M6,7H18V9H6V7M6,11H15V13H6V11Z","bag":"M16,5V4A2,2 0 0,0 14,2H10A2,2 0 0,0 8,4V5A4,4 0 0,0 4,9V20A2,2 0 0,0 6,22H18A2,2 0 0,0 20,20V9A4,4 0 0,0 16,5M10,4H14V5H10V4M12,9L14,11L12,13L10,11L12,9M18,20H6V16H8V18H9V16H18V20M18,15H6V9A2,2 0 0,1 8,7H16A2,2 0 0,1 18,9V15Z","lock":"M8.5,2C6,2 4,4 4,6.5V7C2.89,7 2,7.89 2,9V18C2,19.11 2.89,20 4,20H8.72C10.18,21.29 12.06,22 14,22A8,8 0 0,0 22,14A8,8 0 0,0 14,6C13.66,6 13.32,6.03 13,6.08C12.76,3.77 10.82,2 8.5,2M8.5,4A2.5,2.5 0 0,1 11,6.5V7H6V6.5A2.5,2.5 0 0,1 8.5,4M14,8A6,6 0 0,1 20,14A6,6 0 0,1 14,20A6,6 0 0,1 8,14A6,6 0 0,1 14,8M13,10V15L16.64,17.19L17.42,15.9L14.5,14.15V10H13Z","star":"M12,1L9,9L1,12L9,15L12,23L15,15L23,12L15,9L12,1Z","refresh":"M17.65,6.35C16.2,4.9 14.21,4 12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20C15.73,20 18.84,17.45 19.73,14H17.65C16.83,16.33 14.61,18 12,18A6,6 0 0,1 6,12A6,6 0 0,1 12,6C13.66,6 15.14,6.69 16.22,7.78L13,11H20V4L17.65,6.35Z"};
 
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -32,19 +32,19 @@ const CSS = `
 button,input,textarea,select{font:inherit;color:inherit}button{border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}button:disabled{opacity:.45;cursor:default}
 :is(button,a,input,textarea):focus-visible{outline:2px solid var(--k);outline-offset:2px}
 svg{flex:none;display:block}small{font-size:13px;color:var(--t2)}b{font-weight:600}
-.root{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+.root{display:grid;gap:14px;grid-template-columns:minmax(0,1fr);padding:0 4px}.root.panel{padding:12px 14px}
 .lay{display:grid;gap:18px;align-items:start;grid-template-columns:minmax(0,1fr)}.tablet .lay{grid-template-columns:78px minmax(0,1fr) 310px}.desktop .lay{grid-template-columns:86px minmax(0,1fr) 340px}
 .tbar{display:flex;gap:10px;align-items:center}.sb{display:flex;align-items:center;gap:10px;background:var(--s1);border-radius:26px;height:50px;padding:0 6px 0 16px;flex:1;min-width:0;color:var(--t2)}.sb input{flex:1;min-width:0;border:0;background:none;outline:0;font-size:16px;color:var(--t);height:100%}.sb input::placeholder{color:var(--t2)}.sb:focus-within{box-shadow:0 0 0 2px var(--k)}.sb input::-webkit-search-cancel-button{display:none}
 .rb{width:42px;height:42px;border-radius:50%;background:var(--s2);display:grid;place-items:center;flex:none}.rb.or{background:var(--k);color:var(--k-fg)}.sb .rb{width:38px;height:38px}
 .mn{display:flex;flex-direction:column;gap:16px;min-width:0}.mn>.sb{flex:none}.tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
 .sd{display:flex;flex-direction:column;gap:6px;background:var(--s1);border-radius:28px;padding:7px;position:sticky;top:8px}.sd button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:11px 0;border-radius:22px;color:var(--t2);font-size:11px}.sd .on{background:var(--k-soft);color:var(--k)}
-.chs{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -12px;padding:2px 12px}.chs.wrap{flex-wrap:wrap;overflow:visible}.ch{display:flex;gap:6px;align-items:center;border:1px solid color-mix(in srgb,var(--t) 28%,transparent);border-radius:20px;padding:0 13px;height:40px;font-size:14px;font-weight:500;white-space:nowrap;flex:none}.ch.on{background:var(--k-soft);border-color:var(--k)}
+.chs{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -4px;padding:2px 4px}.chs.wrap{flex-wrap:wrap;overflow:visible}.ch{display:flex;gap:6px;align-items:center;border:1px solid color-mix(in srgb,var(--t) 28%,transparent);border-radius:20px;padding:0 13px;height:40px;font-size:14px;font-weight:500;white-space:nowrap;flex:none}.ch.on{background:var(--k-soft);border-color:var(--k)}
 .del{position:relative;display:flex;gap:12px;align-items:center;background:var(--s1);border-radius:28px;padding:8px 8px 8px 18px;min-height:56px;text-align:left;width:100%}.del>svg:first-child{color:var(--k)}
-.cats{display:flex;align-items:flex-start;gap:12px;overflow-x:auto;scrollbar-width:none;margin:0 -12px;padding:2px 12px}.cats button{width:76px;flex:none;font-size:12.5px;line-height:1.2;text-align:center}.cats img{width:68px;height:68px;border-radius:50%;background:#f6f6f6;object-fit:contain;padding:9px;margin:0 auto 6px;display:block}
+.cats{display:flex;align-items:flex-start;gap:12px;overflow-x:auto;scrollbar-width:none;margin:0 -4px;padding:2px 4px}.cats button{width:80px;flex:none;hyphens:auto;overflow-wrap:anywhere;font-size:12.5px;line-height:1.2;text-align:center}.cats img{width:68px;height:68px;border-radius:50%;background:#f6f6f6;object-fit:contain;padding:9px;margin:0 auto 6px;display:block}
 .cg{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:14px 10px}.cg button{font-size:13.5px;text-align:center}.cg img{width:100%;aspect-ratio:1;border-radius:24px;background:#f6f6f6;object-fit:contain;padding:14%;display:block;margin-bottom:7px}
 .sh{display:flex;flex-direction:column;gap:9px;min-width:0}.sht{display:flex;justify-content:space-between;align-items:center;gap:10px}.sht b{font-size:18px;font-weight:700}.sht button.all{display:flex;align-items:center;color:var(--k);font-size:14px;font-weight:500;min-height:32px;white-space:nowrap}
-.hsc{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;margin:0 -12px;padding:0 12px;scroll-snap-type:x proximity;scroll-padding:12px}.hsc .pt{width:168px;flex:none;scroll-snap-align:start}.tablet .hsc,.desktop .hsc{margin:0;padding:0;scroll-padding:0;scrollbar-width:thin;scrollbar-color:var(--s2) transparent}.desktop .hsc .pt{width:190px}:is(.hsc,.chs,.cats)::-webkit-scrollbar{height:0}
-.grid{display:grid;gap:18px 10px;grid-template-columns:repeat(2,minmax(0,1fr))}.tablet .grid,.desktop .grid{grid-template-columns:repeat(auto-fill,minmax(168px,1fr))}
+.hsc{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;margin:0 -4px;padding:0 4px;scroll-snap-type:x proximity;scroll-padding:4px}.hsc .pt{width:168px;flex:none;scroll-snap-align:start}.tablet .hsc,.desktop .hsc{margin:0;padding:0;scroll-padding:0;scrollbar-width:thin;scrollbar-color:var(--s2) transparent}.desktop .hsc .pt{width:190px}:is(.hsc,.chs,.cats)::-webkit-scrollbar{height:0}
+.grid{display:grid;gap:18px 10px;grid-template-columns:repeat(auto-fill,minmax(145px,1fr))}.tablet .grid,.desktop .grid{grid-template-columns:repeat(auto-fill,minmax(168px,1fr))}
 .pt{min-width:0;display:flex;flex-direction:column;gap:4px;align-items:flex-start}.ph{width:100%;aspect-ratio:1;border-radius:22px;background:#f6f6f6;position:relative;margin-bottom:3px;overflow:hidden}.ph .open{position:absolute;inset:0;width:100%;height:100%}.ph img{width:100%;height:100%;object-fit:contain;padding:3%;display:block;mix-blend-mode:multiply}.out .ph img{opacity:.4}
 .tb{position:absolute;top:9px;right:9px;display:flex;flex-direction:column;gap:4px;align-items:flex-end;pointer-events:none}.bd{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;border-radius:9px;padding:3px 8px;white-space:nowrap;background:#ffe9d6;color:#1c2529}
 .ht{position:absolute;left:10px;bottom:10px;color:#d81e05;pointer-events:none}.ht.no{color:#8a8d93}
@@ -149,7 +149,7 @@ class KnusprCard extends HTMLElement {
     this._built = true;
     const tile = this._config.mode === "tile";
     this.shadowRoot.innerHTML = `<style>${CSS}</style>` + (tile ? `<div id="tile"></div>` : `
-      <div class="root phone">
+      <div class="root phone" lang="de">
         <div class="tbar"><button class="rb" data-act="back" aria-label="Zurück" hidden>${icon("back")}</button>
           <form class="sb" role="search">${icon("search", 22)}<input type="search" enterkeyhint="search" placeholder="Was brauchst du?" aria-label="Produkte suchen" autocomplete="off">${round("clear", "close", "Suche leeren", "", "hidden")}</form></div>
         <div class="lay"><nav class="sd" hidden></nav><main class="mn"></main><aside class="cpn" hidden></aside></div>
@@ -185,7 +185,7 @@ class KnusprCard extends HTMLElement {
     if ( root.classList.contains(layout) && this._layout === layout && this._measured) return;
     this._measured = true;
     this._layout = layout;
-    root.className = `root ${layout}`;
+    root.className = `root ${layout}${this.isPanel ? " panel" : ""}`;
     this._$(".sd").hidden = layout === "phone";
     this._$(".cpn").hidden = layout === "phone";
     this._paintNav();
@@ -278,10 +278,24 @@ class KnusprCard extends HTMLElement {
       if (alive()) this._$("#cats").innerHTML = list.map((c) => `<button data-act="category" data-id="${c.id}" data-title="${esc(c.name)}">${img(c.image)}${esc(c.name)}</button>`).join("");
     }).catch(() => { if (alive()) this._$("#cats").hidden = true; });
     let failed = null, shown = 0;
+    const running = new Map();
+    const load = (s) => {
+      const data = { kind: s.kind, size: s.kind === "sales" ? 40 : 14, ...(s.category ? { category: Number(s.category) } : {}) };
+      const key = `shelf:${JSON.stringify(data)}`;
+      if (!running.has(key)) running.set(key, this._cached(key, "shelf", data));
+      return running.get(key);
+    };
     await Promise.all(this._shelves.map(async (s, i) => {
-      const data = { kind: s.kind, size: 12, ...(s.category ? { category: Number(s.category) } : {}) };
       let result = null;
-      try { result = await this._cached(`shelf:${JSON.stringify(data)}`, "shelf", data); } catch (err) { failed = err; }
+      try {
+        result = await load(s);
+        // Was schon unter „Deine Favoriten im Angebot“ steht, nicht direkt noch einmal zeigen.
+        const own = s.kind === "sales" && this._shelves.find((x) => x.kind === "favorite-sales");
+        if (own && result) {
+          const seen = new Set((await load(own).catch(() => null))?.products.map((p) => p.id));
+          result = { products: result.products.filter((p) => !seen.has(p.id)).slice(0, 14) };
+        }
+      } catch (err) { failed = err; }
       const box = alive() && this._$(`[data-shelf="${i}"]`);
       if (!box) return;
       if (!result?.products.length) { box.remove(); return; }

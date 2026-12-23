@@ -405,7 +405,20 @@ class ShopClient:
             }
             for item in found
         }
-        return [by_id[cid] for cid in ids if cid in by_id]
+        found_ids = [cid for cid in ids if cid in by_id]
+
+        async def fill_image(category: dict[str, Any]) -> None:
+            # Manche Kategorien haben kein eigenes Bild, dann zeigt das erste Produkt, worum es geht.
+            try:
+                first = await self.shelf("normal", category["id"], size=2)
+            except KnusprConnectionError:
+                return
+            category["image"] = next((p["image"] for p in first["products"] if p["image"]), None)
+
+        missing = [by_id[cid] for cid in found_ids if not by_id[cid]["image"]]
+        for start in range(0, len(missing), 4):
+            await asyncio.gather(*(fill_image(c) for c in missing[start : start + 4]))
+        return [by_id[cid] for cid in found_ids]
 
     async def product(self, product_id: int) -> dict[str, Any]:
         """Produktdetails mit Zutaten und Nährwerten."""
@@ -453,12 +466,14 @@ class ShopClient:
         return normalize_cart(await self.request("GET", "/services/frontend-service/v2/cart"))
 
     async def add(self, product_id: int, quantity: int) -> None:
-        """Ersatzweg: Produkt über den Shop in den Warenkorb legen."""
+        """Ersatzweg: Produkt samt laufendem Angebot in den Warenkorb legen."""
+        cards = await self.cards([product_id])
+        sale_id = cards[0]["sale_id"] if cards else None
         await self.request(
             "POST",
             "/services/frontend-service/v2/cart",
             json={
-                "actionId": None, "productId": product_id, "quantity": quantity,
+                "actionId": sale_id, "productId": product_id, "quantity": quantity,
                 "recipeId": None, "source": "true:Shopping Lists",
             },
         )

@@ -1,5 +1,12 @@
 # Änderungen
 
+## 0.1.2
+
+- Angebote gelten jetzt auch, wenn ein Produkt über den Ersatzweg in den Warenkorb kommt
+- Kategorien ohne eigenes Bild zeigen ein Produktbild
+- „Angebote“ wiederholt nicht mehr die eigenen Favoriten
+- Abstände in Panel-Ansichten, mehr Spalten auf mittelbreiten Bildschirmen
+
 ## 0.1.1
 
 - Kasse, Lieferzeit, Bestellungen und Reklamationen: Anmeldung im Browser auf der Seite von Knuspr (OAuth), weil Knuspr E-Mail und Passwort für diese Schnittstelle nicht mehr annimmt

@@ -216,6 +216,15 @@ async def test_flow_manual_wrong_password(hass, frontend, aioclient_mock):
     assert flow["errors"] == {"base": "invalid_auth"}
 
 
+async def test_fallback_add_keeps_sale(hass, aioclient_mock):
+    aioclient_mock.post(LOGIN, json={"status": 200, "data": {}})
+    aioclient_mock.post(CART, json={"status": 200})
+    client = ShopClient(async_get_clientsession(hass), **CREDS)
+    client.cards = AsyncMock(return_value=[{"id": 1, "sale_id": 555}])
+    await client.add(1, 2)
+    assert aioclient_mock.mock_calls[-1][2]["actionId"] == 555
+
+
 async def test_mcp_renews_token_once(hass, aioclient_mock):
     aioclient_mock.post(MCP_URL, status=401)
     token = AsyncMock(return_value="t")
