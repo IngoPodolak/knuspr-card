@@ -1,5 +1,13 @@
 # Änderungen
 
+## 0.3.0
+
+- Neuer Bereich „Lieferung“: Restzeit, Schritte von „Eingeplant“ bis „Geliefert“, Zeitachse, Stopps, Nachricht des Kuriers und Inhalt der Bestellung
+- Alle Lieferfenster mit freien Plätzen pro Tag, dazu Express, Standard und Eco; auf Wunsch wird Express beobachtet
+- Neuer Bereich „Ausgaben“: Monat, Jahr und Gesamt mit Diagramm, Kategorien und Artikeln, dazu Konto und Xtra (nutzt die Integration HA-RohlikCZ)
+- Warenkorb nach Kategorien gegliedert
+- Symbol für die Integration
+
 ## 0.2.1
 
 - „Stornieren“ ist gesperrt, sobald die Bestellung in der Liefertour ist

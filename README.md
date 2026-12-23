@@ -2,7 +2,7 @@
 
 Bei [Knuspr](https://www.knuspr.de) einkaufen, ohne das Dashboard zu verlassen: stöbern, suchen, Favoriten, Warenkorb, Lieferzeit, Bestellungen und Reklamationen. Integration und Karte stecken in einem Paket, die Optik passt zu Bubble Card.
 
-> Inoffizielles Projekt, nicht von Knuspr und nicht mit Knuspr verbunden. Version 0.1 ist eine Testversion.
+> Inoffizielles Projekt, nicht von Knuspr und nicht mit Knuspr verbunden. Testversion.
 
 ![Desktop](docs/images/desktop.png)
 
@@ -18,6 +18,8 @@ Bei [Knuspr](https://www.knuspr.de) einkaufen, ohne das Dashboard zu verlassen: 
 | Preise | Rabattpreis, Streichpreis, Grundpreis pro kg/l/Stück, Badges wie im Shop |
 | Warenkorb | Mengen ändern, Mindestbestellwert, Ersparnis |
 | Kasse | Lieferzeit wählen und reservieren, Verpackung, Kurier-Notiz, zu laufender Bestellung dazulegen |
+| Lieferung | Restzeit, Schritte, Stopps, Nachricht des Kuriers, Inhalt, alle Lieferfenster mit freien Plätzen |
+| Ausgaben | Monat, Jahr, Gesamt, Kategorien, Artikel, Konto und Xtra (braucht zusätzlich die Integration [HA-RohlikCZ](https://github.com/dvejsada/HA-RohlikCZ)) |
 | Bestellungen | Nochmal bestellen, Notiz ändern, stornieren, reklamieren |
 
 ## Was nicht geht
@@ -31,7 +33,7 @@ Bei [Knuspr](https://www.knuspr.de) einkaufen, ohne das Dashboard zu verlassen: 
 1. **Einstellungen → Marketplace**: dieses Repository als eigenes Repository vom Typ *Integration* hinzufügen und herunterladen.
 2. Home Assistant neu starten.
 3. **Einstellungen → Geräte & Dienste → Integration hinzufügen → Knuspr Shop**.
-4. Für Lieferzeit, Kasse und Bestellungen auf **Jetzt bei Knuspr anmelden** klicken und den Zugriff erlauben. Das geht auch später über **Neu konfigurieren**.
+4. Für Lieferzeit, Kasse und Bestellungen auf **Jetzt bei Knuspr anmelden** klicken und den Schritten folgen. Das geht auch später über **Neu konfigurieren**.
 5. Im Dashboard die Karte **Knuspr Shop** hinzufügen. Eine Ressource muss nicht eingetragen werden.
 
 ## Karte
