@@ -235,7 +235,6 @@ async def test_mcp_renews_token_once(hass, aioclient_mock):
 
 async def test_connect_and_refresh(hass, frontend, aioclient_mock):
     from custom_components.knuspr.const import REGISTER_URL, TOKEN_URL
-    from homeassistant.helpers.config_entry_oauth2_flow import _encode_jwt
     from yarl import URL
 
     await setup_deps(hass)
@@ -251,13 +250,18 @@ async def test_connect_and_refresh(hass, frontend, aioclient_mock):
 
     flow = await entry.start_reconfigure_flow(hass)
     flow = await hass.config_entries.flow.async_configure(flow["flow_id"], {})
-    assert flow["type"] == "external"
-    query = URL(flow["url"]).query
+    assert flow["type"] == "form" and flow["step_id"] == "connect"
+    query = URL(flow["description_placeholders"]["url"]).query
+    assert query["redirect_uri"] == "http://localhost:33418/callback"
     assert query["client_id"] == "abc" and query["code_challenge_method"] == "S256" and query["resource"] == MCP_URL
-    state = {"flow_id": flow["flow_id"], "redirect_uri": query["redirect_uri"]}
-    assert _encode_jwt(hass, state)
-    flow = await hass.config_entries.flow.async_configure(flow["flow_id"], {"code": "c", "state": state})
-    flow = await hass.config_entries.flow.async_configure(flow["flow_id"])
+    for wrong in ("quatsch", f"{query['redirect_uri']}?code=c&state=fremd"):
+        flow = await hass.config_entries.flow.async_configure(flow["flow_id"], {"answer": wrong})
+        assert flow["errors"] == {"answer": "invalid_answer"}
+    answer = str(URL(query["redirect_uri"]).with_query(code="c", state=query["state"]))
+    flow = await hass.config_entries.flow.async_configure(flow["flow_id"], {"answer": f" {answer} "})
+    sent = aioclient_mock.mock_calls[-1][2] if "code" in (aioclient_mock.mock_calls[-1][2] or {}) else next(
+        c[2] for c in aioclient_mock.mock_calls if isinstance(c[2], dict) and c[2].get("code"))
+    assert sent["redirect_uri"] == query["redirect_uri"] and sent["code_verifier"]
     assert flow["reason"] == "reconfigure_successful"
     await hass.async_block_till_done()
     assert entry.data["email"] == CREDS["email"] and entry.data["token"]["access_token"] == "a1"

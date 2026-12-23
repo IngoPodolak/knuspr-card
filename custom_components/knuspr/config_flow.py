@@ -8,6 +8,7 @@ from typing import Any
 
 import aiohttp
 import voluptuous as vol
+from yarl import URL
 
 from homeassistant.config_entries import (
     SOURCE_RECONFIGURE, ConfigEntry, ConfigFlow, ConfigFlowResult, OptionsFlow,
@@ -22,11 +23,13 @@ from homeassistant.helpers.selector import (
 from .api import KnusprAuthError, KnusprError, ShopClient
 from .const import (
     CONF_ADMIN_ONLY, CONF_CLIENT_ID, CONF_CLIENT_SECRET, CONF_OAUTH_TOKEN, DOMAIN,
-    ROHLIK_DOMAIN, ROHLIK_SITE,
+    REDIRECT_URL, ROHLIK_DOMAIN, ROHLIK_SITE,
 )
 from .oauth import KnusprOAuth, async_register_client
 
 _LOGGER = logging.getLogger(__name__)
+
+CONF_ANSWER = "answer"
 
 PASSWORD = TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD, autocomplete="current-password"))
 LOGIN_SCHEMA = vol.Schema(
@@ -48,7 +51,7 @@ class KnusprConfigFlow(ConfigFlow, domain=DOMAIN):
         """Zwischenstand der Einrichtung."""
         self._data: dict[str, Any] = {}
         self._oauth: KnusprOAuth | None = None
-        self._external: dict[str, Any] = {}
+        self._url = ""
 
     @staticmethod
     @callback
@@ -131,37 +134,56 @@ class KnusprConfigFlow(ConfigFlow, domain=DOMAIN):
         return await self.async_step_connect()
 
     async def async_step_connect(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        """Anmeldung im Browser auf der Seite von Knuspr."""
-        if user_input is not None and "state" in user_input:
-            self._external = user_input
-            return self.async_external_step_done(
-                next_step_id="rejected" if "error" in user_input else "finish"
-            )
+        """Anmeldung bei Knuspr; die Rückkehradresse wird aus dem Browser hierher kopiert."""
+        errors: dict[str, str] = {}
+        if user_input is not None and self._oauth is not None:
+            try:
+                answer = URL(user_input[CONF_ANSWER].strip()).query
+            except ValueError:
+                answer = {}
+            ours = answer.get("state") == URL(self._url).query["state"]
+            if ours and "error" in answer:
+                return self.async_abort(reason="access_denied")
+            if ours and answer.get("code"):
+                if token := await self._redeem(answer["code"]):
+                    return self._connected(token)
+                errors["base"] = "code_rejected"
+                self._oauth = None  # Ein Code gilt nur einmal, deshalb ganz neu beginnen.
+            else:
+                errors[CONF_ANSWER] = "invalid_answer"
         if self._oauth is None:
             try:
                 client_id, client_secret = await async_register_client(self.hass)
             except KnusprError:
                 return self.async_abort(reason="cannot_connect")
             self._oauth = KnusprOAuth(self.hass, client_id, client_secret)
-        url = await self._oauth.async_generate_authorize_url(self.flow_id)
-        return self.async_external_step(step_id="connect", url=url)
+            self._url = await self._oauth.async_generate_authorize_url(self.flow_id)
+        return self.async_show_form(
+            step_id="connect",
+            data_schema=vol.Schema({vol.Required(CONF_ANSWER): TextSelector()}),
+            description_placeholders={"url": self._url, "example": f"{REDIRECT_URL}?code=…"},
+            errors=errors,
+        )
 
-    async def async_step_rejected(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        """Anmeldung wurde abgebrochen."""
-        return self.async_abort(reason="access_denied")
-
-    async def async_step_finish(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        """Code gegen Token tauschen und speichern."""
+    async def _redeem(self, code: str) -> dict[str, Any] | None:
+        """Code gegen Token tauschen."""
         assert self._oauth is not None
         try:
-            token = await self._oauth.async_resolve_external_data(self._external)
+            token = await self._oauth.async_resolve_external_data(
+                {"code": code, "state": {"redirect_uri": REDIRECT_URL}}
+            )
             token["expires_in"] = int(token.get("expires_in") or 300)
         except (aiohttp.ClientError, TimeoutError, ValueError) as err:
             _LOGGER.error("Knuspr hat kein Token geliefert: %s", type(err).__name__)
-            return self.async_abort(reason="cannot_connect")
+            return None
         token["expires_at"] = time.time() + token["expires_in"]
         if not token.get("refresh_token"):
             _LOGGER.warning("Knuspr erlaubt keine dauerhafte Verbindung; sie läuft bald ab")
+        return token
+
+    def _connected(self, token: dict[str, Any]) -> ConfigFlowResult:
+        """Verbindung speichern."""
+        assert self._oauth is not None
         update = {
             CONF_CLIENT_ID: self._oauth.client_id,
             CONF_CLIENT_SECRET: self._oauth.client_secret,

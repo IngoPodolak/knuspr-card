@@ -7,6 +7,8 @@
 - Lieferung mit Ankunftszeit, Stopps und Status, auch ohne die zusätzliche Knuspr-Verbindung
 - Kachel zeigt eine anstehende Lieferung, sonst Anzahl, Preis und Mindestbestellwert des Warenkorbs
 - Suche, Menü und Warenkorb bleiben stehen, nur die Mitte scrollt; die Karte füllt den sichtbaren Bereich (Option `height`)
+- Anmeldung für Kasse und Bestellungen funktioniert: Knuspr lässt „My Home Assistant“ nicht als Rückkehradresse zu, deshalb wird die Adresse aus dem Browser eingefügt
+- Lange Badges werden umgebrochen statt abgeschnitten
 - Suchleiste wird nicht mehr von der Kopfzeile verdeckt
 - Kategorien ohne eigenes Bild zeigen ein passendes aus ihren Unterkategorien
 

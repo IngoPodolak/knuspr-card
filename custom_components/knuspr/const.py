@@ -21,6 +21,9 @@ CARD_FILE = "knuspr-card.js"
 AUTHORIZE_URL = "https://identity.knuspr.de/oauth2/authorize"
 TOKEN_URL = "https://identity.knuspr.de/oauth2/token"
 REGISTER_URL = "https://identity.knuspr.de/connect/register"
+# Knuspr erlaubt fremden Programmen nur den eigenen Rechner als Rückkehradresse. Dort läuft
+# nichts: Der Nutzer kopiert die Adresse aus dem Browser in die Einrichtung.
+REDIRECT_URL = "http://localhost:33418/callback"
 SCOPES = "openid email roles"
 CONF_CLIENT_ID = "client_id"
 CONF_CLIENT_SECRET = "client_secret"

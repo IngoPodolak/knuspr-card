@@ -36,12 +36,21 @@
       },
       "reconfigure": {
         "title": "Connect checkout and orders",
-        "description": "The Knuspr sign-in page opens in the next step. Sign in there and allow access."
+        "description": "Best done on a computer. You sign in on the Knuspr website and then copy an address back here. Home Assistant never sees your password."
+      },
+      "connect": {
+        "title": "Sign in to Knuspr",
+        "description": "1. [Open the Knuspr sign-in page]({url}), sign in and allow access.\n2. The browser then shows **“This site can’t be reached”**. That is expected.\n3. Copy the whole address from the address bar (it starts with `{example}`) and paste it here within a few minutes.",
+        "data": {
+          "answer": "Address from the address bar"
+        }
       }
     },
     "error": {
       "invalid_auth": "Wrong email or password.",
-      "cannot_connect": "Knuspr cannot be reached right now."
+      "cannot_connect": "Knuspr cannot be reached right now.",
+      "invalid_answer": "This is not the full address of this sign-in. Copy the whole address bar of the page that cannot be reached.",
+      "code_rejected": "Knuspr did not accept the sign-in; it may have expired. Open the sign-in page again with the new link."
     },
     "abort": {
       "already_configured": "This Knuspr account is already set up.",

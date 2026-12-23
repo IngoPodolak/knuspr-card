@@ -36,12 +36,21 @@
       },
       "reconfigure": {
         "title": "Kasse und Bestellungen verbinden",
-        "description": "Im nächsten Schritt öffnet sich die Anmeldeseite von Knuspr. Melde dich dort an und erlaube den Zugriff."
+        "description": "Am besten am Computer. Du meldest dich gleich auf der Seite von Knuspr an und kopierst danach eine Adresse hierher zurück. Dein Passwort sieht Home Assistant dabei nicht."
+      },
+      "connect": {
+        "title": "Bei Knuspr anmelden",
+        "description": "1. [Anmeldeseite von Knuspr öffnen]({url}), anmelden und den Zugriff erlauben.\n2. Danach zeigt der Browser **„Seite nicht erreichbar“**. Das ist richtig so.\n3. Kopiere die ganze Adresse aus der Adresszeile (beginnt mit `{example}`) und füge sie hier ein. Das muss innerhalb weniger Minuten geschehen.",
+        "data": {
+          "answer": "Adresse aus der Adresszeile"
+        }
       }
     },
     "error": {
       "invalid_auth": "E-Mail oder Passwort stimmt nicht.",
-      "cannot_connect": "Knuspr ist gerade nicht erreichbar."
+      "cannot_connect": "Knuspr ist gerade nicht erreichbar.",
+      "invalid_answer": "Das ist nicht die vollständige Adresse dieser Anmeldung. Kopiere die ganze Adresszeile der nicht erreichbaren Seite.",
+      "code_rejected": "Knuspr hat die Anmeldung nicht angenommen, vielleicht ist sie abgelaufen. Öffne die Anmeldeseite noch einmal über den neuen Link."
     },
     "abort": {
       "already_configured": "Dieses Knuspr-Konto ist schon eingerichtet.",

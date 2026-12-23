@@ -10,13 +10,13 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.config_entry_oauth2_flow import (
-    LocalOAuth2ImplementationWithPkce, OAuth2Session, async_get_redirect_uri,
+    LocalOAuth2ImplementationWithPkce, OAuth2Session,
 )
 
 from .api import TIMEOUT, KnusprAuthError, KnusprConnectionError
 from .const import (
     AUTHORIZE_URL, CONF_CLIENT_ID, CONF_CLIENT_SECRET, CONF_OAUTH_TOKEN, DOMAIN, MCP_URL,
-    REGISTER_URL, SCOPES, TOKEN_URL,
+    REDIRECT_URL, REGISTER_URL, SCOPES, TOKEN_URL,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -36,6 +36,11 @@ class KnusprOAuth(LocalOAuth2ImplementationWithPkce):
         )
 
     @property
+    def redirect_uri(self) -> str:
+        """Rückkehradresse, die Knuspr zulässt."""
+        return REDIRECT_URL
+
+    @property
     def extra_authorize_data(self) -> dict[str, Any]:
         """Berechtigungen und Ziel der Anmeldung."""
         return {"scope": SCOPES, "resource": MCP_URL, **super().extra_authorize_data}
@@ -53,7 +58,7 @@ async def async_register_client(hass: HomeAssistant) -> tuple[str, str]:
             REGISTER_URL,
             json={
                 "client_name": "Home Assistant (Knuspr Shop)",
-                "redirect_uris": [async_get_redirect_uri(hass)],
+                "redirect_uris": [REDIRECT_URL],
                 "grant_types": ["authorization_code", "refresh_token"],
                 "response_types": ["code"],
                 "token_endpoint_auth_method": "client_secret_post",
@@ -62,7 +67,10 @@ async def async_register_client(hass: HomeAssistant) -> tuple[str, str]:
             timeout=TIMEOUT,
         ) as response:
             if response.status not in (200, 201):
-                _LOGGER.error("Registrierung bei Knuspr fehlgeschlagen (%s)", response.status)
+                _LOGGER.error(
+                    "Registrierung bei Knuspr fehlgeschlagen (%s): %s",
+                    response.status, (await response.text())[:300],
+                )
                 raise KnusprConnectionError("Knuspr hat die Registrierung abgelehnt.")
             data = await response.json(content_type=None)
     except (aiohttp.ClientError, TimeoutError, ValueError) as err:
