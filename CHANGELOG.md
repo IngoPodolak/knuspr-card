@@ -1,5 +1,9 @@
 # Änderungen
 
+## 0.2.1
+
+- „Stornieren“ ist gesperrt, sobald die Bestellung in der Liefertour ist
+
 ## 0.2.0
 
 - Sortieren nach Preis und nach Preis pro kg, Liter oder Stück in Suche, Kategorien, Angeboten und Favoriten
