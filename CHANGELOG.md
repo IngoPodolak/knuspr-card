@@ -1,5 +1,9 @@
 # Änderungen
 
+## 0.3.1
+
+- „Geliefert“ bleibt sechs Stunden sichtbar, Hinweis auf ein reserviertes Lieferfenster
+
 ## 0.3.0
 
 - Neuer Bereich „Lieferung“: Restzeit, Schritte von „Eingeplant“ bis „Geliefert“, Zeitachse, Stopps, Nachricht des Kuriers und Inhalt der Bestellung
