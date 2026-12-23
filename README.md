@@ -19,7 +19,7 @@ Bei [Knuspr](https://www.knuspr.de) einkaufen, ohne das Dashboard zu verlassen: 
 | Warenkorb | Mengen ändern, Mindestbestellwert, Ersparnis |
 | Kasse | Lieferzeit wählen und reservieren, Verpackung, Kurier-Notiz, zu laufender Bestellung dazulegen |
 | Lieferung | Restzeit, Schritte, Stopps, Nachricht des Kuriers, Inhalt, alle Lieferfenster mit freien Plätzen |
-| Ausgaben | Monat, Jahr, Gesamt, Kategorien, Artikel, Konto und Xtra (braucht zusätzlich die Integration [HA-RohlikCZ](https://github.com/dvejsada/HA-RohlikCZ)) |
+| Ausgaben | Monat, Jahr, Gesamt, Kategorien, Artikel, Guthaben, Taschen und Xtra; beim ersten Öffnen werden alle Bestellungen einmal gelesen |
 | Bestellungen | Nochmal bestellen, Notiz ändern, stornieren, reklamieren |
 
 ## Was nicht geht

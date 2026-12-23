@@ -1,5 +1,13 @@
 # Änderungen
 
+## 0.5.0
+
+- Ausgaben, Kategorien, Artikel, Guthaben, Taschen und Xtra kommen jetzt aus dieser Integration, HA-RohlikCZ wird dafür nicht mehr gebraucht
+- Kategorien und Artikel gibt es auch für den laufenden Monat
+- Lieferschritte aus den Meldungen von Knuspr, „Geliefert“ auf allen Geräten gleich
+- Stopps, sobald Knuspr sie meldet; genauer mit HA-RohlikCZ, solange diese Integration angemeldet ist
+- Nächstes, freiestes und Express-Lieferfenster direkt aus den Lieferzeiten
+
 ## 0.4.0
 
 - Anmeldung nur noch über die offizielle Freigabe von Knuspr. E-Mail und Passwort werden nicht mehr gebraucht und aus bestehenden Einträgen gelöscht, weil Knuspr diese Anmeldung für Programme sperrt

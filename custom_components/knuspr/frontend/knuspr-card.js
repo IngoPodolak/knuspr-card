@@ -3,7 +3,7 @@
  * Inoffizielles Projekt, nicht von Knuspr. Produktbilder lädt der Browser direkt von Knuspr.
  * https://github.com/IngoPodolak/knuspr-card
  */
-const VERSION = "0.4.0";
+const VERSION = "0.5.0";
 const ICONS = {"spend": "M22,21H2V3H4V19H6V10H10V19H12V6H16V19H18V14H22V21Z", "eye": "M12,9A3,3 0 0,0 9,12A3,3 0 0,0 12,15A3,3 0 0,0 15,12A3,3 0 0,0 12,9M12,17A5,5 0 0,1 7,12A5,5 0 0,1 12,7A5,5 0 0,1 17,12A5,5 0 0,1 12,17M12,4.5C7,4.5 2.73,7.61 1,12C2.73,16.39 7,19.5 12,19.5C17,19.5 21.27,16.39 23,12C21.27,7.61 17,4.5 12,4.5Z", "eyeOff": "M12,9A3,3 0 0,1 15,12A3,3 0 0,1 12,15A3,3 0 0,1 9,12A3,3 0 0,1 12,9M12,4.5C17,4.5 21.27,7.61 23,12C21.27,16.39 17,19.5 12,19.5C7,19.5 2.73,16.39 1,12C2.73,7.61 7,4.5 12,4.5M3.18,12C4.83,15.36 8.24,17.5 12,17.5C15.76,17.5 19.17,15.36 20.82,12C19.17,8.64 15.76,6.5 12,6.5C8.24,6.5 4.83,8.64 3.18,12Z", "flash": "M7,2V13H10V22L17,10H13L17,2H7Z", "leaf": "M17,8C8,10 5.9,16.17 3.82,21.34L5.71,22L6.66,19.7C7.14,19.87 7.64,20 8,20C19,20 22,3 22,3C21,5 14,5.25 9,6.25C4,7.25 2,11.5 2,13.5C2,15.5 3.75,17.25 3.75,17.25C7,8 17,8 17,8Z", "cash": "M5,6H23V18H5V6M14,9A3,3 0 0,1 17,12A3,3 0 0,1 14,15A3,3 0 0,1 11,12A3,3 0 0,1 14,9M9,8A2,2 0 0,1 7,10V14A2,2 0 0,1 9,16H19A2,2 0 0,1 21,14V10A2,2 0 0,1 19,8H9M1,10H3V20H19V22H1V10Z", "people": "M16 4C16 2.9 16.9 2 18 2S20 2.9 20 4 19.1 6 18 6 16 5.1 16 4M20 22V16H22.5L20 8.4C19.7 7.6 19 7 18.1 7H18C17.1 7 16.4 7.6 16.1 8.4L15.2 11C16.3 11.6 17 12.7 17 14.1V22H20M12.5 11.5C13.3 11.5 14 10.8 14 10S13.3 8.5 12.5 8.5 11 9.2 11 10 11.7 11.5 12.5 11.5M5.5 6C6.6 6 7.5 5.1 7.5 4S6.6 2 5.5 2 3.5 2.9 3.5 4 4.4 6 5.5 6M7.5 22V15H9V9C9 7.9 8.1 7 7 7H4C2.9 7 2 7.9 2 9V15H3.5V22H7.5M14 22V18H15V14C15 13.2 14.3 12.5 13.5 12.5H11.5C10.7 12.5 10 13.2 10 14V18H11V22H14Z", "door": "M8,3C6.89,3 6,3.89 6,5V21H18V5C18,3.89 17.11,3 16,3H8M8,5H16V19H8V5M13,11V13H15V11H13Z", "down": "M7.41,8.58L12,13.17L16.59,8.58L18,10L12,16L6,10L7.41,8.58Z", "route": "M18,15A3,3 0 0,1 21,18A3,3 0 0,1 18,21C16.69,21 15.58,20.17 15.17,19H14V17H15.17C15.58,15.83 16.69,15 18,15M18,17A1,1 0 0,0 17,18A1,1 0 0,0 18,19A1,1 0 0,0 19,18A1,1 0 0,0 18,17M18,8A1.43,1.43 0 0,0 19.43,6.57C19.43,5.78 18.79,5.14 18,5.14C17.21,5.14 16.57,5.78 16.57,6.57A1.43,1.43 0 0,0 18,8M18,2.57A4,4 0 0,1 22,6.57C22,9.56 18,14 18,14C18,14 14,9.56 14,6.57A4,4 0 0,1 18,2.57M8.83,17H10V19H8.83C8.42,20.17 7.31,21 6,21A3,3 0 0,1 3,18C3,16.69 3.83,15.58 5,15.17V14H7V15.17C7.85,15.47 8.53,16.15 8.83,17M6,17A1,1 0 0,0 5,18A1,1 0 0,0 6,19A1,1 0 0,0 7,18A1,1 0 0,0 6,17M6,3A3,3 0 0,1 9,6C9,7.31 8.17,8.42 7,8.83V10H5V8.83C3.83,8.42 3,7.31 3,6A3,3 0 0,1 6,3M6,5A1,1 0 0,0 5,6A1,1 0 0,0 6,7A1,1 0 0,0 7,6A1,1 0 0,0 6,5M11,19V17H13V19H11M7,13H5V11H7V13Z", "coin": "M2,5H22V20H2V5M20,18V7H4V18H20M17,8A2,2 0 0,0 19,10V15A2,2 0 0,0 17,17H7A2,2 0 0,0 5,15V10A2,2 0 0,0 7,8H17M17,13V12C17,10.9 16.33,10 15.5,10C14.67,10 14,10.9 14,12V13C14,14.1 14.67,15 15.5,15C16.33,15 17,14.1 17,13M15.5,11A0.5,0.5 0 0,1 16,11.5V13.5A0.5,0.5 0 0,1 15.5,14A0.5,0.5 0 0,1 15,13.5V11.5A0.5,0.5 0 0,1 15.5,11M13,13V12C13,10.9 12.33,10 11.5,10C10.67,10 10,10.9 10,12V13C10,14.1 10.67,15 11.5,15C12.33,15 13,14.1 13,13M11.5,11A0.5,0.5 0 0,1 12,11.5V13.5A0.5,0.5 0 0,1 11.5,14A0.5,0.5 0 0,1 11,13.5V11.5A0.5,0.5 0 0,1 11.5,11M8,15H9V10H8L7,10.5V11.5L8,11V15Z", "medal": "M20,2H4V4L9.81,8.36C6.14,9.57 4.14,13.53 5.35,17.2C6.56,20.87 10.5,22.87 14.19,21.66C17.86,20.45 19.86,16.5 18.65,12.82C17.95,10.71 16.3,9.05 14.19,8.36L20,4V2M14.94,19.5L12,17.78L9.06,19.5L9.84,16.17L7.25,13.93L10.66,13.64L12,10.5L13.34,13.64L16.75,13.93L14.16,16.17L14.94,19.5Z", "recycle": "M21.82,15.42L19.32,19.75C18.83,20.61 17.92,21.06 17,21H15V23L12.5,18.5L15,14V16H17.82L15.6,12.15L19.93,9.65L21.73,12.77C22.25,13.54 22.32,14.57 21.82,15.42M9.21,3.06H14.21C15.19,3.06 16.04,3.63 16.45,4.45L17.45,6.19L19.18,5.19L16.54,9.6L11.39,9.69L13.12,8.69L11.71,6.24L9.5,10.09L5.16,7.59L6.96,4.47C7.37,3.64 8.22,3.06 9.21,3.06M5.05,19.76L2.55,15.43C2.06,14.58 2.13,13.56 2.64,12.79L3.64,11.06L1.91,10.06L7.05,10.14L9.7,14.56L7.97,13.56L6.56,16H11V21H7.4C6.47,21.07 5.55,20.61 5.05,19.76Z","filter":"M6,13H18V11H6M3,6V8H21V6M10,18H14V16H10V18Z","sort":"M9,3L5,7H8V14H10V7H13M16,17V10H14V17H11L15,21L19,17H16Z","basket":"M5.5,21C4.72,21 4.04,20.55 3.71,19.9V19.9L1.1,10.44L1,10A1,1 0 0,1 2,9H6.58L11.18,2.43C11.36,2.17 11.66,2 12,2C12.34,2 12.65,2.17 12.83,2.44L17.42,9H22A1,1 0 0,1 23,10L22.96,10.29L20.29,19.9C19.96,20.55 19.28,21 18.5,21H5.5M12,4.74L9,9H15L12,4.74M12,13A2,2 0 0,0 10,15A2,2 0 0,0 12,17A2,2 0 0,0 14,15A2,2 0 0,0 12,13Z","search":"M9.5,3A6.5,6.5 0 0,1 16,9.5C16,11.11 15.41,12.59 14.44,13.73L14.71,14H15.5L20.5,19L19,20.5L14,15.5V14.71L13.73,14.44C12.59,15.41 11.11,16 9.5,16A6.5,6.5 0 0,1 3,9.5A6.5,6.5 0 0,1 9.5,3M9.5,5C7,5 5,7 5,9.5C5,12 7,14 9.5,14C12,14 14,12 14,9.5C14,7 12,5 9.5,5Z","heart":"M12,21.35L10.55,20.03C5.4,15.36 2,12.27 2,8.5C2,5.41 4.42,3 7.5,3C9.24,3 10.91,3.81 12,5.08C13.09,3.81 14.76,3 16.5,3C19.58,3 22,5.41 22,8.5C22,12.27 18.6,15.36 13.45,20.03L12,21.35Z","heartO":"M12.1,18.55L12,18.65L11.89,18.55C7.14,14.24 4,11.39 4,8.5C4,6.5 5.5,5 7.5,5C9.04,5 10.54,6 11.07,7.36H12.93C13.46,6 14.96,5 16.5,5C18.5,5 20,6.5 20,8.5C20,11.39 16.86,14.24 12.1,18.55M16.5,3C14.76,3 13.09,3.81 12,5.08C10.91,3.81 9.24,3 7.5,3C4.42,3 2,5.41 2,8.5C2,12.27 5.4,15.36 10.55,20.03L12,21.35L13.45,20.03C18.6,15.36 22,12.27 22,8.5C22,5.41 19.58,3 16.5,3Z","plus":"M19,13H13V19H11V13H5V11H11V5H13V11H19V13Z","minus":"M19,13H5V11H19V13Z","trash":"M6,19A2,2 0 0,0 8,21H16A2,2 0 0,0 18,19V7H6V19M8,9H16V19H8V9M15.5,4L14.5,3H9.5L8.5,4H5V6H19V4H15.5Z","close":"M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z","back":"M20,11V13H8L13.5,18.5L12.08,19.92L4.16,12L12.08,4.08L13.5,5.5L8,11H20Z","next":"M4,11V13H16L10.5,18.5L11.92,19.92L19.84,12L11.92,4.08L10.5,5.5L16,11H4Z","chev":"M8.59,16.58L13.17,12L8.59,7.41L10,6L16,12L10,18L8.59,16.58Z","truck":"M3,13.5L2.25,12H7.5L6.9,10.5H2L1.25,9H9.05L8.45,7.5H1.11L0.25,6H4A2,2 0 0,1 6,4H18V8H21L24,12V17H22A3,3 0 0,1 19,20A3,3 0 0,1 16,17H12A3,3 0 0,1 9,20A3,3 0 0,1 6,17H4V13.5H3M19,18.5A1.5,1.5 0 0,0 20.5,17A1.5,1.5 0 0,0 19,15.5A1.5,1.5 0 0,0 17.5,17A1.5,1.5 0 0,0 19,18.5M20.5,9.5H18V12H22.46L20.5,9.5M9,18.5A1.5,1.5 0 0,0 10.5,17A1.5,1.5 0 0,0 9,15.5A1.5,1.5 0 0,0 7.5,17A1.5,1.5 0 0,0 9,18.5Z","home":"M10,20V14H14V20H19V12H22L12,3L2,12H5V20H10Z","percent":"M18.5,3.5L3.5,18.5L5.5,20.5L20.5,5.5M7,4A3,3 0 0,0 4,7A3,3 0 0,0 7,10A3,3 0 0,0 10,7A3,3 0 0,0 7,4M17,14A3,3 0 0,0 14,17A3,3 0 0,0 17,20A3,3 0 0,0 20,17A3,3 0 0,0 17,14Z","grid":"M3,11H11V3H3M3,21H11V13H3M13,21H21V13H13M13,3V11H21V3","list":"M17,9H7V7H17M17,13H7V11H17M14,17H7V15H14M12,3A1,1 0 0,1 13,4A1,1 0 0,1 12,5A1,1 0 0,1 11,4A1,1 0 0,1 12,3M19,3H14.82C14.4,1.84 13.3,1 12,1C10.7,1 9.6,1.84 9.18,3H5A2,2 0 0,0 3,5V19A2,2 0 0,0 5,21H19A2,2 0 0,0 21,19V5A2,2 0 0,0 19,3Z","repeat":"M17,17H7V14L3,18L7,22V19H19V13H17M7,7H17V10L21,6L17,2V5H5V11H7V7Z","alert":"M11,15H13V17H11V15M11,7H13V13H11V7M12,2C6.47,2 2,6.5 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M12,20A8,8 0 0,1 4,12A8,8 0 0,1 12,4A8,8 0 0,1 20,12A8,8 0 0,1 12,20Z","clock":"M12,20A8,8 0 0,0 20,12A8,8 0 0,0 12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20M12,2A10,10 0 0,1 22,12A10,10 0 0,1 12,22C6.47,22 2,17.5 2,12A10,10 0 0,1 12,2M12.5,7V12.25L17,14.92L16.25,16.15L11,13V7H12.5Z","cart":"M17,18C15.89,18 15,18.89 15,20A2,2 0 0,0 17,22A2,2 0 0,0 19,20C19,18.89 18.1,18 17,18M1,2V4H3L6.6,11.59L5.24,14.04C5.09,14.32 5,14.65 5,15A2,2 0 0,0 7,17H19V15H7.42A0.25,0.25 0 0,1 7.17,14.75C7.17,14.7 7.18,14.66 7.2,14.63L8.1,13H15.55C16.3,13 16.96,12.58 17.3,11.97L20.88,5.5C20.95,5.34 21,5.17 21,5A1,1 0 0,0 20,4H5.21L4.27,2M7,18C5.89,18 5,18.89 5,20A2,2 0 0,0 7,22A2,2 0 0,0 9,20C9,18.89 8.1,18 7,18Z","open":"M14,3V5H17.59L7.76,14.83L9.17,16.24L19,6.41V10H21V3M19,19H5V5H12V3H5C3.89,3 3,3.9 3,5V19A2,2 0 0,0 5,21H19A2,2 0 0,0 21,19V12H19V19Z","check":"M21,7L9,19L3.5,13.5L4.91,12.09L9,16.17L19.59,5.59L21,7Z","pin":"M12,11.5A2.5,2.5 0 0,1 9.5,9A2.5,2.5 0 0,1 12,6.5A2.5,2.5 0 0,1 14.5,9A2.5,2.5 0 0,1 12,11.5M12,2A7,7 0 0,0 5,9C5,14.25 12,22 12,22C12,22 19,14.25 19,9A7,7 0 0,0 12,2Z","card":"M20,8H4V6H20M20,18H4V12H20M20,4H4C2.89,4 2,4.89 2,6V18A2,2 0 0,0 4,20H20A2,2 0 0,0 22,18V6C22,4.89 21.1,4 20,4Z","note":"M20,2A2,2 0 0,1 22,4V16A2,2 0 0,1 20,18H6L2,22V4C2,2.89 2.9,2 4,2H20M4,4V17.17L5.17,16H20V4H4M6,7H18V9H6V7M6,11H15V13H6V11Z","bag":"M16,5V4A2,2 0 0,0 14,2H10A2,2 0 0,0 8,4V5A4,4 0 0,0 4,9V20A2,2 0 0,0 6,22H18A2,2 0 0,0 20,20V9A4,4 0 0,0 16,5M10,4H14V5H10V4M12,9L14,11L12,13L10,11L12,9M18,20H6V16H8V18H9V16H18V20M18,15H6V9A2,2 0 0,1 8,7H16A2,2 0 0,1 18,9V15Z","lock":"M8.5,2C6,2 4,4 4,6.5V7C2.89,7 2,7.89 2,9V18C2,19.11 2.89,20 4,20H8.72C10.18,21.29 12.06,22 14,22A8,8 0 0,0 22,14A8,8 0 0,0 14,6C13.66,6 13.32,6.03 13,6.08C12.76,3.77 10.82,2 8.5,2M8.5,4A2.5,2.5 0 0,1 11,6.5V7H6V6.5A2.5,2.5 0 0,1 8.5,4M14,8A6,6 0 0,1 20,14A6,6 0 0,1 14,20A6,6 0 0,1 8,14A6,6 0 0,1 14,8M13,10V15L16.64,17.19L17.42,15.9L14.5,14.15V10H13Z","star":"M12,1L9,9L1,12L9,15L12,23L15,15L23,12L15,9L12,1Z","refresh":"M17.65,6.35C16.2,4.9 14.21,4 12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20C15.73,20 18.84,17.45 19.73,14H17.65C16.83,16.33 14.61,18 12,18A6,6 0 0,1 6,12A6,6 0 0,1 12,6C13.66,6 15.14,6.69 16.22,7.78L13,11H20V4L17.65,6.35Z"};
 
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -30,7 +30,9 @@ const DEFAULT_SHELVES = [
 const MENU = [["home", "Start", "home"], ["sales", "Angebote", "percent"], ["favourites", "Favoriten", "heart"], ["categories", "Kategorien", "grid"], ["orders", "Bestellt", "list"], ["delivery", "Lieferung", "truck"], ["spending", "Ausgaben", "spend"]];
 const PHASES = [["Eingeplant", "list"], ["Unterwegs", "truck"], ["An der Tür", "door"], ["Geliefert", "check"]];
 const LEVELS = [["l0", "Bereiche", "categories_l0"], ["l1", "Kategorien", "categories"], ["l2", "Detailliert", "categories_l2"], ["l3", "Spezifisch", "categories_l3"], ["items", "Artikel", "items"]];
-const SLOT_TYPES = [["express_slot", "Express", "flash"], ["standard_slot", "Standard", "truck"], ["eco_slot", "Eco", "leaf"]];
+const isExpress = (s) => /express/i.test(s.type || "");
+const isQuarter = (s) => { const m = /(\d+):(\d+)\D+(\d+):(\d+)/.exec(s.window); return !!m && (m[3] * 60 + +m[4]) - (m[1] * 60 + +m[2]) < 30 && !isExpress(s); };
+const SLOT_TYPES = [["express_slot", "Express", "flash"], ["standard_slot", "Nächstes", "truck"], ["roomy_slot", "Viel frei", "leaf"]];
 
 const CSS = `
 :host{display:block;min-width:0;--k:#ff7300;--k-soft:color-mix(in srgb,var(--k) 22%,transparent);--k-fg:#fff;--t:var(--primary-text-color,#f2f3f5);--t2:var(--secondary-text-color,#a2a5ab);--s1:color-mix(in srgb,var(--t) 8%,transparent);--s2:color-mix(in srgb,var(--t) 14%,transparent);--solid:var(--card-background-color,#1e1f23);color:var(--t);font-family:var(--ha-font-family-body,var(--paper-font-body1_-_font-family,system-ui,sans-serif));font-size:15px;line-height:1.3;-webkit-tap-highlight-color:transparent}
@@ -643,11 +645,11 @@ class KnusprCard extends HTMLElement {
     const open = Math.max(0, cart.minimum - cart.total);
     bar.innerHTML = `<button class="cbar" data-act="cart" aria-label="Warenkorb öffnen, ${money(cart.total)}"><span class="mini">${cart.items.slice(-3).map((i) => img(i.image)).join("")}</span><span class="tx"><b>${money(cart.total)}</b><small>${open ? `noch ${money(open)} bis ${money(cart.minimum)}` : `${cart.count} Stück`}</small></span><span class="go">${icon("cart", 24)}</span></button>`;
   }
-  async _loadDelivery() {
+  async _loadDelivery(refresh = false) {
     clearTimeout(this._deliveryTimer);
     if (!this.isConnected) return;
     if (!document.hidden && this.clientWidth) {
-      try { this._delivery = this._tracked(await this._call("delivery")); this._remember(); } catch { this._delivery ??= null; }
+      try { const d = this._tracked(await this._call("delivery", { refresh })); this._arrived = d?.status === "DELIVERED" ? d : null; this._delivery = this._arrived ? null : d; } catch { this._delivery ??= null; }
       if (this._config.mode === "tile") this._paintTile(); else { this._paintDelivery(); this._paintDeliveryPage(); }
     }
     // Kurz vor der Lieferung jede Minute, sonst alle fünf Minuten.
@@ -656,8 +658,9 @@ class KnusprCard extends HTMLElement {
     if (this.isConnected) this._deliveryTimer = setTimeout(() => this._loadDelivery(), soon ? 60000 : 300000);
   }
 
-  // --- Werte der Rohlík/Knuspr-Integration (Ausgaben, Konto, Express) ---
+  // --- Werte im Format {state, attributes}: eigene zuerst, sonst die der Rohlík/Knuspr-Integration ---
   _r(key) {
+    if (this._own?.[key]) return this._own[key];
     const hass = this._hass;
     if (this._rEntities !== hass.entities) {
       this._rEntities = hass.entities;
@@ -667,19 +670,17 @@ class KnusprCard extends HTMLElement {
     const state = hass.states?.[this._rIds[key]];
     return state && !["unknown", "unavailable"].includes(state.state) ? state : null;
   }
+  // Schritte und Stopps der alten Integration melden sich sofort, ohne auf die nächste Abfrage zu warten.
   _statesChanged(before) {
-    const name = this._view.name;
     const id = (key) => this._rIds?.[key];
-    const changed = (keys) => keys.some((k) => id(k) && before.states?.[id(k)] !== this._hass.states[id(k)]);
-    if (name === "delivery" && changed(["delivery_info", "is_ordered", "courier_distance", "express_slot", "standard_slot", "eco_slot"])) { this._paintDeliveryPage(); this._paintSlotTiles(); }
-    if (name === "spending" && changed(["monthly_spent", "yearly_spent", "alltime_spent", "credit_amount", "bags_amount", "is_premium", "categories_this_year"])) this._paintSpending();
-    if (this._watching && changed(["is_express_available"]) && this._r("is_express_available")?.state === "on") this._toast("Express-Lieferung ist jetzt verfügbar.");
+    if (!this._delivery || !["delivery_status", "stops_before", "courier_distance"].some((k) => id(k) && before.states?.[id(k)] !== this._hass.states[id(k)])) return;
+    this._delivery = this._tracked(this._delivery);
+    if (this._config.mode === "tile") this._paintTile(); else { this._paintDelivery(); this._paintDeliveryPage(); }
   }
-  async _rService(service) {
-    const entity = this._rIds?.updated || Object.values(this._rIds || {})[0];
-    if (!entity) throw new Error("Die Rohlík/Knuspr-Integration fehlt.");
-    this._rEntry ||= (await this._hass.callWS({ type: "config/entity_registry/get", entity_id: entity })).config_entry_id;
-    await this._hass.callService("rohlikcz", service, { config_entry_id: this._rEntry });
+  async _loadAccount(refresh = false) {
+    const x = await this._call("account", { refresh });
+    this._own = x.values; this._ownState = x;
+    return x;
   }
 
   // --- Lieferung ---
@@ -708,7 +709,7 @@ class KnusprCard extends HTMLElement {
     const time = (v) => new Date(v).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
     const from = +new Date(d.since), till = +new Date(d.till), eta = d.eta ? +new Date(d.eta) : null;
     const pos = (v) => Math.max(0, Math.min(100, (v - from) / (till - from) * 100));
-    const info = this._r("delivery_info"), same = info && String(info.attributes["Order Id"]) === String(d.id);
+    const info = d.message;
     const km = this._r("courier_distance"), items = this._orderItems(), open = !!this._view.open;
     const near = [t.stops ? t.stops[0].toUpperCase() + t.stops.slice(1) : "", km && t.step === 2 ? `${Number(km.state).toLocaleString("de-DE", { maximumFractionDigits: 1 })} km entfernt` : ""].filter(Boolean).join(" · ");
     box.innerHTML = `<div class="bx"><div class="ln"><b>Nächste Lieferung</b><b class="chip or">${esc(t.step ? PHASES[t.step - 1][0] : "Bestellt")}</b></div>
@@ -716,7 +717,7 @@ class KnusprCard extends HTMLElement {
       ${this._steps(t.step)}
       ${near ? `<div class="kv"><span class="ki">${icon("route")}</span><b>${esc(near)}</b></div>` : ""}
       ${eta && t.step < 3 ? `<div><div class="tl"><i style="width:${pos(eta)}%"></i><u style="left:${pos(eta)}%">${icon("truck", 18)}</u></div><div class="tll"><span>${time(from)}</span><span>${time((from + till) / 2)}</span><span>${time(till)}</span></div></div>` : ""}
-      ${same ? `<div class="kv"><span class="ki">${icon("note")}</span><div class="tx"><b>${esc(strip(info.attributes.Title || info.state))}</b>${info.attributes["Additional Content"] ? `<span>${esc(strip(info.attributes["Additional Content"]))}</span>` : ""}${info.attributes["Updated At"] ? `<small>Nachricht von ${time(info.attributes["Updated At"])} Uhr</small>` : ""}</div></div>` : ""}</div>
+      ${info ? `<div class="kv"><span class="ki">${icon("note")}</span><div class="tx"><b>${esc(info.title || info.text)}</b>${info.title && info.text ? `<span>${esc(info.text)}</span>` : ""}${info.delayed ? "<small>Knuspr meldet eine Verspätung.</small>" : ""}</div></div>` : ""}</div>
       <div class="bx"><button class="fold" data-act="dvopen" aria-expanded="${open}"><span class="tx"><b>${items.length || d.count || ""} Artikel · ${money(d.total)}</b><small>Inhalt der Bestellung</small></span>${icon("down", 24)}</button>
       ${open ? `<div class="oi">${items.map((i) => `<button data-act="product" data-id="${Number(i.id)}">${img(i.image)}<span class="tx"><span class="nm">${esc(i.name)}</span><small>${esc(i.quantity)} × ${esc(i.amount)}${i.price != null ? ` · ${money(i.price)}` : ""}</small></span></button>`).join("")}</div>` : items.length ? `<div class="pics">${items.slice(0, 14).map((i) => img(i.image)).join("")}${items.length > 14 ? `<i>+${items.length - 14}</i>` : ""}</div>` : ""}
       <div class="g2">${btn("ordernote", "Kurier-Notiz", "note", "sec", `data-id="${d.id}"`)}${btn("dvrefresh", "Aktualisieren", "refresh")}</div></div>`;
@@ -725,17 +726,19 @@ class KnusprCard extends HTMLElement {
   _paintSlotTiles() {
     const box = this._$("#tiles");
     if (!box) return;
-    const has = SLOT_TYPES.some(([key]) => this._r(key));
-    box.hidden = !has;
-    this._$("#watch").innerHTML = this._rIds?.is_express_available ? `<button class="ch ${this._watching ? "on" : ""}" data-act="watch" aria-pressed="${!!this._watching}">${icon(this._watching ? "eye" : "eyeOff", 18)}Express beobachten</button>` : "";
-    if (!has) return;
+    this._$("#watch").innerHTML = `<button class="ch ${this._watching ? "on" : ""}" data-act="watch" aria-pressed="${!!this._watching}">${icon(this._watching ? "eye" : "eyeOff", 18)}Express beobachten</button>`;
     const reserved = this._$("#reserved");
     if (reserved) reserved.hidden = this._r("is_reserved")?.state !== "on";
+    box.hidden = !this._windows;
+    if (!this._windows) return;
+    const all = this._windows.flatMap((d, n) => d.slots.filter((s) => s.available).map((s) => ({ ...s, n })));
+    const hours = all.filter((s) => !isExpress(s) && !isQuarter(s));
+    const found = { express_slot: all.find(isExpress), standard_slot: hours[0], roomy_slot: hours.slice().sort((a, b) => b.free - a.free)[0] };
     box.innerHTML = SLOT_TYPES.map(([key, label, ic]) => {
-      const s = this._r(key), a = s?.attributes || {}, free = Number(a["Remaining Capacity Percent"] || 0);
+      const s = found[key];
       if (!s) return `<div class="st off"><span class="t">${icon(ic, 18)}${label}</span><b>Nicht frei</b><small>gerade nicht verfügbar</small><span class="bar"></span></div>`;
-      const day = this._day(s.state), at = (v) => new Date(v).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
-      return `<div class="st"><span class="t">${icon(ic, 18)}${label}</span><b>${day} ${at(s.state)}</b><small>${a["Delivery Slot End"] ? `bis ${at(a["Delivery Slot End"])} · ` : ""}${a.Price ? money(a.Price) : "gratis"}</small><span class="bar"><i class="${free < 50 ? "w" : ""}" style="width:${Math.min(100, free)}%"></i></span><small>${free} % frei</small></div>`;
+      const day = new Date(); day.setDate(day.getDate() + s.n);
+      return `<div class="st"><span class="t">${icon(ic, 18)}${label}</span><b>${this._day(day)}</b><small>${esc(s.window)} · ${s.price ? money(s.price) : "gratis"}</small><span class="bar"><i class="${s.free < 50 ? "w" : ""}" style="width:${Math.max(0, Math.min(100, s.free))}%"></i></span><small>${s.free} % frei</small></div>`;
     }).join("");
   }
   _day(value) {
@@ -750,13 +753,12 @@ class KnusprCard extends HTMLElement {
       if (box) box.innerHTML = `<small>${esc(err.message)}</small>`;
       return;
     }
-    if (alive()) this._paintWindows();
+    if (alive()) { this._paintWindows(); this._paintSlotTiles(); }
   }
   _paintWindows() {
     const v = this._view, box = this._$("#wins");
     if (!box || !this._windows) return;
-    const minutes = (w) => { const m = /(\d+):(\d+)\D+(\d+):(\d+)/.exec(w.window); return m ? (m[3] * 60 + +m[4]) - (m[1] * 60 + +m[2]) : 60; };
-    const lists = this._windows.map((d) => d.slots.filter((s) => (minutes(s) < 30) === !!v.quarter));
+    const lists = this._windows.map((d) => d.slots.filter((s) => isQuarter(s) === !!v.quarter));
     const free = lists.map((l) => l.filter((s) => s.available).length);
     const day = v.wday ?? Math.max(0, free.findIndex((n) => n));
     const shown = lists[day].filter((s) => s.available || !v.quarter), full = lists[day].length - shown.length;
@@ -768,29 +770,42 @@ class KnusprCard extends HTMLElement {
     this._watching = on;
     try { localStorage.setItem("knuspr-express", on ? "1" : ""); } catch { /* nur Komfort */ }
     clearInterval(this._watchTimer);
-    if (on) this._watchTimer = setInterval(() => { if (!document.hidden && this.isConnected && this.clientWidth) this._rService("refresh_slots").catch(() => {}); }, 30000);
+    this._expressSeen = false;
+    if (on) this._watchTimer = setInterval(() => { if (!document.hidden && this.isConnected && this.clientWidth) this._checkExpress().catch(() => {}); }, 60000);
     this._paintSlotTiles();
+  }
+
+  async _checkExpress() {
+    const today = await this._call("slots", { day: 0 }), free = today.slots.some((s) => s.available && isExpress(s));
+    if (free && !this._expressSeen) this._toast("Express-Lieferung ist jetzt verfügbar.");
+    this._expressSeen = free;
+    if (this._windows) { this._windows[0] = today; this._paintSlotTiles(); }
   }
 
   // --- Ausgaben und Konto ---
   async _view_spending(paint, alive) {
-    if (!this._r("alltime_spent")) { paint(this._head("Ausgaben") + `<div class="empty">${icon("spend", 40)}<span>Die Ausgaben kommen aus der Integration „Rohlík/Knuspr“ (HA-RohlikCZ). Sie ist hier nicht eingerichtet.</span></div>`); return; }
-    if (!paint(`${this._head("Ausgaben")}<div id="spend"></div>`)) return;
-    this._paintSpending();
-    this._loadMonths(alive);
+    if (!paint(`${this._head("Ausgaben")}<div id="spend"><div class="empty">${icon("spend", 40)}<span>Ausgaben werden geladen …</span></div></div>`)) return;
+    if (this._own) this._paintSpending();
+    await this._followAccount(alive);
   }
-  async _loadMonths(alive) {
-    const start = new Date(); start.setMonth(start.getMonth() - 11, 1); start.setHours(0, 0, 0, 0);
-    const id = this._rIds.monthly_spent;
-    try {
-      const rows = (await this._hass.callWS({ type: "recorder/statistics_during_period", start_time: start.toISOString(), statistic_ids: [id], period: "month", types: ["state"] }))[id] || [];
-      this._months = rows.map((x) => ({ at: new Date(x.start), total: Number(x.state) || 0 }));
-    } catch { this._months = []; }
-    if (alive()) this._paintSpending();
+  // Beim ersten Mal liest Home Assistant alle Bestellungen; die Zahlen wachsen dabei sichtbar an.
+  async _followAccount(alive, refresh = false) {
+    for (let first = refresh; alive() && this.isConnected; first = false) {
+      const x = await this._loadAccount(first);
+      if (!alive()) return;
+      this._paintSpending();
+      if (!x.loading) return;
+      await new Promise((done) => setTimeout(done, 3000));
+    }
   }
   _paintSpending() {
     const box = this._$("#spend"), v = this._view;
     if (!box) return;
+    if (!this._own?.alltime_spent) {
+      const x = this._ownState || {};
+      box.innerHTML = `<div class="empty">${icon("spend", 40)}<span>${esc(x.loading ? "Deine Bestellungen werden zum ersten Mal ausgewertet. Das dauert etwa eine Minute." : x.error || "Noch keine gelieferten Bestellungen.")}</span></div>`;
+      return;
+    }
     const period = v.period || "all", num = (key) => Number(this._r(key)?.state || 0), at = (key) => this._r(key)?.attributes || {};
     const now = new Date(), all = at("alltime_spent"), year = at("yearly_spent"), month = at("monthly_spent");
     const kpi = (id, label, value, sub) => `<div class="bx ${period === id ? "on" : ""}"><small>${label}</small><strong>${money(value)}</strong><small>${sub}</small></div>`;
@@ -798,26 +813,26 @@ class KnusprCard extends HTMLElement {
     const avg = { month, year, all }[period].average_order_value;
     let bars;
     if (period === "month") {
-      const key = (d) => d.getFullYear() * 12 + d.getMonth();
-      bars = (this._months || []).filter((m) => key(m.at) !== key(now)).concat({ at: now, total: num("monthly_spent") }).map((m) => ({ label: m.at.toLocaleDateString("de-DE", { month: "short" }), total: m.total, on: key(m.at) === key(now) }));
+      bars = (this._own.months || []).map((m, i, l) => ({ label: new Date(m.at).toLocaleDateString("de-DE", { month: "short" }), total: m.total, on: i === l.length - 1 }));
     } else bars = Object.entries(all.by_year || {}).sort().map(([y, e]) => ({ label: y, total: e.total, on: Number(y) === now.getFullYear() }));
     const max = Math.max(1, ...bars.map((b) => b.total));
-    const suffix = period === "all" ? "all_time" : "this_year";
+    const suffix = { all: "all_time", year: "this_year", month: "this_month" }[period];
     const levels = LEVELS.filter(([, , key]) => this._r(`${key}_${suffix}`));
     const level = levels.find(([id]) => id === (v.level || "l1")) || levels[0];
     const source = level ? this._r(`${level[2]}_${suffix}`).attributes : {};
     const rows = (source.categories || source.items || []).slice().sort((a, b) => b.spent - a.spent);
-    const top = rows[0]?.spent || 1, total = period === "all" ? num("alltime_spent") : num("yearly_spent"), limit = v.limit || 10;
+    const top = rows[0]?.spent || 1, total = source.total || 0, limit = v.limit || 10;
     const list = rows.slice(0, limit), isItems = level?.[0] === "items";
     if (isItems) this._loadItemImages(list.map((x) => Number(x.id)).filter(Boolean));
     const xtra = this._r("is_premium"), on = xtra?.state === "on", last = this._r("last_order");
     const stat = (ic, value, label) => `<div class="kv"><span class="ki">${icon(ic)}</span><div class="tx"><b>${value}</b><small>${label}</small></div></div>`;
     const yes = (key) => this._r(key)?.state === "on" ? "Ja" : "Nein";
-    box.innerHTML = `<div class="two"><div><div class="sg" role="group" aria-label="Zeitraum">${[["month", "Monat"], ["year", "Jahr"], ["all", "Gesamt"]].map(([id, l]) => `<button data-act="period" data-id="${id}" class="${id === period ? "on" : ""}" aria-pressed="${id === period}">${l}</button>`).join("")}</div>
-      <div class="kp">${kpi("month", now.toLocaleDateString("de-DE", { month: "long" }), num("monthly_spent"), buys(month.processed_count))}${kpi("year", String(now.getFullYear()), num("yearly_spent"), buys(year.order_count))}${kpi("all", all.first_order_date ? `Seit ${new Date(all.first_order_date).toLocaleDateString("de-DE", { month: "long", year: "numeric" })}` : "Gesamt", num("alltime_spent"), buys(all.order_count))}<div class="bx"><small>Ø pro Einkauf</small><strong>${money(avg)}</strong><small>${{ month: "diesen Monat", year: "dieses Jahr", all: "insgesamt" }[period]}</small></div></div>
+    const note = this._ownState?.loading ? "Bestellungen werden noch gelesen, die Zahlen steigen gleich weiter." : this._ownState?.error ? `Letzter Abgleich nicht möglich: ${this._ownState.error}` : "";
+    box.innerHTML = `<div class="two"><div>${note ? `<small>${esc(note)}</small>` : ""}<div class="sg" role="group" aria-label="Zeitraum">${[["month", "Monat"], ["year", "Jahr"], ["all", "Gesamt"]].map(([id, l]) => `<button data-act="period" data-id="${id}" class="${id === period ? "on" : ""}" aria-pressed="${id === period}">${l}</button>`).join("")}</div>
+      <div class="kp">${kpi("month", now.toLocaleDateString("de-DE", { month: "long" }), num("monthly_spent"), buys(month.order_count))}${kpi("year", String(now.getFullYear()), num("yearly_spent"), buys(year.order_count))}${kpi("all", all.first_order_date ? `Seit ${new Date(all.first_order_date).toLocaleDateString("de-DE", { month: "long", year: "numeric" })}` : "Gesamt", num("alltime_spent"), buys(all.order_count))}<div class="bx"><small>Ø pro Einkauf</small><strong>${money(avg)}</strong><small>${{ month: "diesen Monat", year: "dieses Jahr", all: "insgesamt" }[period]}</small></div></div>
       <div class="bx"><span class="h">${period === "month" ? "Ausgaben pro Monat" : "Ausgaben pro Jahr"}</span><div class="cht">${bars.map((b) => `<div class="${b.on ? "on" : ""}"><b>${bars.length > 7 ? Math.round(b.total) : `${Math.round(b.total).toLocaleString("de-DE")} €`}</b><i style="height:${b.total / max * 78}%"></i>${esc(b.label)}</div>`).join("")}</div></div>
-      ${levels.length ? `<div class="bx"><div class="ln"><b>Wofür?</b><small>${period === "all" ? "Gesamt" : now.getFullYear()}</small></div><div class="chs">${levels.map(([id, l]) => `<button class="ch ${id === level[0] ? "on" : ""}" data-act="level" data-id="${id}">${l}</button>`).join("")}</div>${period === "month" ? `<small>Nach Kategorien gibt es nur Jahr und Gesamt, hier steht das Jahr.</small>` : ""}
-      <div>${list.map((x, i) => `<button class="br" data-act="${isItems && x.id ? "product" : "row"}" data-id="${isItems && x.id ? Number(x.id) : i}">${isItems ? img(this._itemImages?.get(Number(x.id))) : ""}<span class="tx"><span class="ln"><span class="nm1">${esc(x.name === "Uncategorized" ? "Ohne Kategorie" : x.name)}</span><b>${money(x.spent)}</b></span><span class="bar"><i style="width:${x.spent / top * 100}%"></i></span>${isItems || v.row === String(i) ? `<small>${x.units} Stück · Ø ${money(x.avg_unit_price)}${total ? ` · ${(x.spent / total * 100).toLocaleString("de-DE", { maximumFractionDigits: 1 })} % der Ausgaben` : ""}</small>` : ""}</span></button>`).join("")}</div>${rows.length > limit ? btn("morerows", `Weitere ${Math.min(20, rows.length - limit)} anzeigen`) : ""}</div>` : ""}</div>
+      ${levels.length ? `<div class="bx"><div class="ln"><b>Wofür?</b><small>${period === "all" ? "Gesamt" : period === "year" ? now.getFullYear() : now.toLocaleDateString("de-DE", { month: "long" })}</small></div><div class="chs">${levels.map(([id, l]) => `<button class="ch ${id === level[0] ? "on" : ""}" data-act="level" data-id="${id}">${l}</button>`).join("")}</div>
+      <div>${list.map((x, i) => `<button class="br" data-act="${isItems && x.id ? "product" : "row"}" data-id="${isItems && x.id ? Number(x.id) : i}">${isItems ? img(this._itemImages?.get(Number(x.id))) : ""}<span class="tx"><span class="ln"><span class="nm1">${esc(x.name === "Uncategorized" ? "Ohne Kategorie" : x.name)}</span><b>${money(x.spent)}</b></span><span class="bar"><i style="width:${x.spent / top * 100}%"></i></span>${isItems || v.row === String(i) ? `<small>${x.units} Stück · Ø ${money(x.avg_unit_price)}${total ? ` · ${(x.spent / total * 100).toLocaleString("de-DE", { maximumFractionDigits: 1 })} % vom Warenwert` : ""}</small>` : ""}</span></button>`).join("")}</div>${rows.length > limit ? btn("morerows", `Weitere ${Math.min(20, rows.length - limit)} anzeigen`) : ""}</div>` : ""}</div>
       <div><div class="bx"><div class="ln"><b>Dein Konto</b><b class="chip ${on ? "or" : ""}">${on ? `Xtra · noch ${esc(this._r("premium_days")?.state ?? xtra.attributes.remaining_days)} Tage` : "Kein Xtra"}</b></div><div class="kt">${[
         this._r("credit_amount") && stat("cash", money(this._r("credit_amount").state), "Guthaben"),
         this._r("bags_amount") && stat("bag", `${esc(this._r("bags_amount").state)} / ${esc(at("bags_amount")["Max Bags"] ?? "–")}`, "Taschen"),
@@ -837,24 +852,11 @@ class KnusprCard extends HTMLElement {
     try { for (const c of await this._call("cards", { product_ids: missing })) this._itemImages.set(c.id, c.image); } catch { return; }
     if (this._view.name === "spending") this._paintSpending();
   }
-  // Schritt und Stopps kennt nur die Rohlík/Knuspr-Integration, falls sie läuft.
+  // Genauer Schritt und Stopps: aus der Rohlík/Knuspr-Integration, solange sie angemeldet ist.
   _tracked(d) {
     const status = this._r("delivery_status"), stops = this._r("stops_before");
-    if (!d || !status || String(status.attributes.order_id) !== String(d.id)) return d;
-    return { ...d, status: status.state.toUpperCase(), stops: stops ? Number(stops.state) : null };
-  }
-  // Nach der Übergabe verschwindet die Bestellung bei Knuspr. „Geliefert“ bleibt hier sechs Stunden stehen.
-  _remember() {
-    const d = this._delivery;
-    try {
-      if (d) { this._arrived = null; localStorage.setItem("knuspr-delivery", JSON.stringify({ id: d.id, since: d.since, eta: d.eta, active: !!d.status, total: d.total, count: d.count })); return; }
-      const last = JSON.parse(localStorage.getItem("knuspr-delivery") || "null");
-      if (last && !last.done && last.active) {
-        last.done = Date.now();
-        localStorage.setItem("knuspr-delivery", JSON.stringify(last));
-      }
-      this._arrived = last?.done && Date.now() - last.done < 6 * 3600000 ? last : null;
-    } catch { this._arrived = null; }
+    if (!d || d.status === "DELIVERED" || !status || String(status.attributes.order_id) !== String(d.id)) return d;
+    return { ...d, status: status.state.toUpperCase(), stops: stops ? Number(stops.state) : d.stops };
   }
   _steps(step) { return `<div class="stps" role="list">${PHASES.map(([label, ic], i) => `<div role="listitem" class="${i + 1 < step ? "done" : i + 1 === step ? "now" : ""}" ${i + 1 === step ? 'aria-current="step"' : ""}><span>${icon(ic, 20)}</span>${label}</div>`).join("")}</div>`; }
   _deliveryText() {
@@ -1018,9 +1020,12 @@ class KnusprCard extends HTMLElement {
         return;
       }
       case "dvopen": v.open = !v.open; return this._paintDeliveryPage();
-      case "dvrefresh": return this._busy(node, async () => { await this._rService("update_delivery_times").catch(() => {}); await this._loadDelivery(); }, "Aktualisiert.");
-      case "sprefresh": return this._busy(node, () => this._rService("update_data"), "Aktualisiert.");
-      case "watch": this._setWatch(!this._watching); return this._watching ? this._busy(null, () => this._rService("refresh_slots"), "Ich melde mich, sobald Express frei ist. Dafür muss diese Seite offen bleiben.") : undefined;
+      case "dvrefresh": return this._busy(node, async () => { await this._loadDelivery(true); }, "Aktualisiert.");
+      case "sprefresh": return this._busy(node, () => { const view = this._view; return this._followAccount(() => this._view === view, true); }, "Aktualisiert.");
+      case "watch":
+        this._setWatch(!this._watching);
+        if (this._watching) this._checkExpress().catch(() => {}).then(() => { if (this._watching && !this._expressSeen) this._toast("Ich melde mich, sobald Express frei ist. Dafür muss diese Seite offen bleiben."); });
+        return;
       case "wday": v.wday = Number(id); return this._paintWindows();
       case "wlen": v.quarter = id === "1"; await this._busy(node, () => this._loadWindows(() => this._view === v)); return;
       case "wpick": {

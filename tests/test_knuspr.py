@@ -138,9 +138,92 @@ async def test_delivery(hass, aioclient_mock):
     assert (result["since"], result["eta"], result["status"]) == ("2030-01-01T15:00:00+01:00", "2030-01-01T15:20:00+01:00", "IN_QUEUE")
     assert "Musterweg" not in json.dumps(result) and (result["count"], result["total"]) == (12, 42.9)
     assert normalize_delivery(order, [])["status"] is None
+    # Verschwindet die Ankündigung, bleibt die Ankunftszeit stehen.
+    shop.mcp.call = answers(fetch_orders={"orders": [order]})
+    assert (await shop.run("delivery", {"refresh": True}))["eta"] == "2030-01-01T15:20:00+01:00"
     shop._next = None
-    shop.mcp.call = answers(fetch_orders={"orders": []})
+    shop.mcp.call = answers(fetch_orders={"data": None, "is_empty": True})
     assert await shop.run("delivery", {}) is None
+
+
+async def test_delivered_order_stays_for_hours(hass, aioclient_mock):
+    from datetime import datetime, timedelta
+    from custom_components.knuspr.api import BERLIN
+    shop = make_shop(async_get_clientsession(hass))
+    for hours, status in ((2, "DELIVERED"), (30, None)):
+        start = datetime.now(BERLIN) - timedelta(hours=hours)
+        slot = f"{start:%Y-%m-%d %H:%M}-{start + timedelta(minutes=30):%H:%M}"
+        shop.mcp.call = answers(fetch_orders=[{}, {"orders": [{"id": 5, "state": "DELIVERED", "deliverySlot": {"timeRange": slot}}]}])
+        result = await shop.run("delivery", {"refresh": True})
+        assert (result and result["status"]) == status
+
+
+@pytest.mark.parametrize(("title", "text", "status", "stops"), [
+    ("Deine Bestellung ist unterwegs!", "Noch 6 Stopps bis zu dir.", "ON_THE_WAY", 6),
+    ("Dein Einkauf wird gerade zusammengestellt.", "Er ist bald unterwegs.", None, None),
+    ("", "Dein Kurier steht vor deiner <b>Tür</b>.", "ARRIVED", None),
+    ("", "Dein Einkauf ist unterwegs. Du bist als Nächstes dran.", "ON_THE_WAY", 0),
+])
+def test_steps_from_message(title, text, status, stops):
+    result = normalize_delivery({"id": 5, "state": "NEW"}, [{"title": title, "content": text}])
+    assert (result["status"], result["stops"]) == (status, stops)
+    assert "<" not in result["message"]["text"]
+
+
+def history(day, pid, total=10.0, number=None):
+    return {"id": number or int(day.replace("-", "")), "orderTime": f"{day}T10:00:00.000+0100", "totalPrice": total, "itemsCount": 2,
+            "address": "Musterweg 1", "selectedPackaging": "REUSABLE_BAGS",
+            "items": [{"id": pid, "name": f"Produkt {pid}", "quantity": 2, "totalPrice": 12.0}]}
+
+
+async def test_spending(hass, hass_storage, freezer):
+    from homeassistant.helpers.storage import Store
+    from custom_components.knuspr.spending import OrderBook
+    freezer.move_to("2030-03-15 12:00:00+00:00")
+    orders = [history("2030-03-10", 1), history("2030-01-05", 2), history("2029-12-31", 1), history("2029-12-31", 3, number=9), history("2028-05-01", 4)]
+    calls = []
+
+    async def call(tool, args=None):
+        if tool == "get_user_info":
+            return {"name": "Toni", "email": "x@example.com", "xtra": {"active": True, "active_until": "02.04.2030", "remaining_days": 18, "limits": {"orders_without_min_remaining": 3, "free_express_remaining": 0}}, "credits": {"totalCreditsAmount": 0}}
+        if tool == "get_user_reusable_bags_info":
+            return {"current": 6, "max": 50}
+        calls.append(args)
+        assert args["date_from"] != args["date_to"]
+        found = [o for o in orders if args["date_from"] <= o["orderTime"][:10] < args["date_to"]]
+        return {"orders": found[:2]} if found else {"data": None, "is_empty": True}
+
+    def book():
+        return OrderBook(shop.mcp, shop.web, Store(hass, 1, "knuspr.test.orders"))
+
+    shop = make_shop(async_get_clientsession(hass))
+    shop.mcp.call = call
+    shop.web.product_categories = AsyncMock(return_value={1: {"0": "Obst", "1": "Beeren"}, 2: {"0": "Obst"}})
+    shop.book = book()
+    orders[-1]["deliverySlot"] = {"timeRange": "2028-05-03 11:00-12:00"}
+    assert (await shop.run("account", {}))["loading"]
+    await shop.book.refresh(wait=True)
+    result = await shop.run("account", {})
+    values = result["values"]
+    assert len(calls) < 10
+    assert not result["loading"] and result["error"] is None
+    assert (values["monthly_spent"]["state"], values["yearly_spent"]["state"], values["alltime_spent"]["state"]) == (10, 20, 50)
+    assert values["alltime_spent"]["attributes"]["by_year"]["2029"] == {"total": 20}
+    assert values["months"][-1] == {"at": "2030-03-01T00:00:00", "total": 10} and len(values["months"]) == 12
+    assert values["months"][0]["at"].startswith("2029-04")
+    top = values["categories_l0_all_time"]["attributes"]
+    assert top["total"] == 60 and [(c["name"], c["spent"]) for c in top["categories"]] == [("Obst", 36), ("Uncategorized", 24)]
+    assert values["items_all_time"]["attributes"]["items"][0] == {"id": 1, "name": "Produkt 1", "spent": 24, "units": 4, "avg_unit_price": 6}
+    assert values["no_limit"]["state"] == 3 and values["bags_amount"]["attributes"]["Max Bags"] == 50
+    assert not any(word in json.dumps([result, hass_storage]) for word in ("Musterweg", "Toni", "example.com"))
+
+    # Nach einem Neustart wird nur noch Neues gelesen.
+    calls.clear()
+    orders.insert(0, history("2030-03-14", 1, 5.5))
+    shop.book = book()
+    await shop.book.refresh(wait=True)
+    assert calls[0]["date_from"] == "2030-02-17"
+    assert shop.book.summary()["monthly_spent"]["state"] == 15.5
 
 
 async def test_protected_actions_need_confirmation(hass, aioclient_mock):

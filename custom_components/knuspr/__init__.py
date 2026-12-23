@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Any
 
 import aiohttp
 
@@ -13,12 +14,14 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryNotReady
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.aiohttp_client import async_create_clientsession
+from homeassistant.helpers.storage import Store
 from homeassistant.helpers.typing import ConfigType
 
 from .api import KnusprAuthError, KnusprError, McpClient, ShopClient
 from .const import CARD_FILE, DOMAIN, STATIC_URL, VERSION
 from .oauth import TokenProvider
 from .shop import KnusprShop
+from .spending import OrderBook
 from .websocket import async_register
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
@@ -37,6 +40,16 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     return True
 
 
+def _order_store(hass: HomeAssistant, entry: ConfigEntry) -> Store[dict[str, Any]]:
+    """Speicher für die Bestellhistorie dieses Eintrags."""
+    return Store(hass, 1, f"{DOMAIN}.{entry.entry_id}.orders", private=True)
+
+
+async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """Mit dem Eintrag auch die gespeicherte Bestellhistorie löschen."""
+    await _order_store(hass, entry).async_remove()
+
+
 async def async_setup_entry(hass: HomeAssistant, entry: KnusprConfigEntry) -> bool:
     """Verbindung prüfen und Shop bereitstellen."""
     if CONF_PASSWORD in entry.data:
@@ -52,10 +65,13 @@ async def async_setup_entry(hass: HomeAssistant, entry: KnusprConfigEntry) -> bo
     except KnusprError as err:
         raise ConfigEntryNotReady(str(err)) from err
     # Eigene Sitzung, damit Shop-Cookies nie an die MCP-Schnittstelle gehen und umgekehrt.
-    entry.runtime_data = KnusprShop(
-        ShopClient(async_create_clientsession(hass, cookie_jar=aiohttp.CookieJar(quote_cookie=False))),
-        McpClient(async_create_clientsession(hass, cookie_jar=aiohttp.DummyCookieJar()), token),
+    web = ShopClient(async_create_clientsession(hass, cookie_jar=aiohttp.CookieJar(quote_cookie=False)))
+    mcp = McpClient(async_create_clientsession(hass, cookie_jar=aiohttp.DummyCookieJar()), token)
+    book = OrderBook(
+        mcp, web, _order_store(hass, entry),
+        lambda work: entry.async_create_background_task(hass, work, "knuspr-orders"),
     )
+    entry.runtime_data = KnusprShop(web, mcp, book)
     return True
 
 

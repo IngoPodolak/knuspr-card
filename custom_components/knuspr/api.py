@@ -281,6 +281,18 @@ def normalize_filters(payload: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _plain(value: Any) -> str:
+    return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", value if isinstance(value, str) else "")).strip()
+
+
+TRACKING = {"IN_QUEUE", "ON_THE_WAY", "ARRIVED", "HANDING_OVER", "DELIVERED"}
+AT_DOOR = re.compile(r"vor deiner (haus)?tür|an deiner (haus)?tür|kurier ist da|ist angekommen", re.I)
+ON_TOUR = re.compile(r"unterwegs|auf dem weg", re.I)
+NOT_YET = re.compile(r"\b(bald|noch nicht|gleich|demnächst)\b", re.I)
+STOPS = re.compile(r"(?:noch\s+)?(\d{1,3})\s+(?:weitere\s+)?(?:zwischen)?stopps?\b", re.I)
+NEXT_STOP = re.compile(r"du bist (als )?nächste|nächster stopp", re.I)
+
+
 def normalize_delivery(order: dict[str, Any], announcements: list[dict[str, Any]]) -> dict[str, Any]:
     """Nächste Lieferung aus Bestellung und Ankündigung; ohne Anschrift und Kurier."""
     slot = re.match(
@@ -288,27 +300,62 @@ def normalize_delivery(order: dict[str, Any], announcements: list[dict[str, Any]
         (order.get("deliverySlot") or {}).get("timeRange") or "",
     )
     since = till = eta = None
+    messages = [
+        {"title": _plain(a.get("title")), "text": _plain(a.get("content")), "delayed": bool(a.get("isDelayed"))}
+        for a in announcements
+    ]
+    text = " ".join(f"{m['title']} {m['text']}" for m in messages)
     if slot:
         since, till = (
             datetime.fromisoformat(f"{slot[1]}T{clock}").replace(tzinfo=BERLIN) for clock in slot.group(2, 3)
         )
         if till <= since:
             till += timedelta(days=1)
-        for announcement in announcements:
-            text = re.sub(r"<[^>]+>", "", announcement.get("content") or "")
-            if found := re.search(r"um ca\.?\s*(\d{1,2}):(\d\d)", text):
-                eta = since.replace(hour=int(found[1]) % 24, minute=int(found[2]) % 60)
-                break
+        if found := re.search(r"um ca\.?\s*(\d{1,2}):(\d\d)", text):
+            eta = since.replace(hour=int(found[1]) % 24, minute=int(found[2]) % 60)
+    # Den Schritt nennt Knuspr hier nicht als Feld, sondern nur im Text der Ankündigung.
+    status = order.get("state")
+    if status not in TRACKING:
+        parts = [p for p in re.split(r"[.!?]\s", text) if not NOT_YET.search(p)]
+        if any(AT_DOOR.search(p) for p in parts):
+            status = "ARRIVED"
+        elif any(ON_TOUR.search(p) for p in parts):
+            status = "ON_THE_WAY"
+        else:
+            status = "IN_QUEUE" if eta else None
+    stops = STOPS.search(text)
     return {
         "id": order.get("id"),
         "since": since.isoformat() if since else None,
         "till": till.isoformat() if till else None,
         "eta": eta.isoformat() if eta else None,
-        # Eine Ankunftszeit nennt Knuspr erst, wenn die Bestellung in einer Tour steckt.
-        "status": "IN_QUEUE" if eta else None,
-        "stops": None,
+        "status": status,
+        "stops": int(stops[1]) if stops else 0 if NEXT_STOP.search(text) else None,
+        "message": next((m for m in messages if m["title"] or m["text"]), None),
         "count": order.get("itemsCount"),
         "total": order.get("totalPrice"),
+    }
+
+
+def normalize_account(user: dict[str, Any], bags: dict[str, Any]) -> dict[str, Any]:
+    """Xtra, Guthaben und Taschen; Name, E-Mail und Anschrift werden weggelassen."""
+    xtra = user.get("xtra") or {}
+    limits = xtra.get("limits") or {}
+    values: dict[str, Any] = {
+        "is_premium": (
+            "on" if xtra.get("active") else "off",
+            {"end_date": xtra.get("active_until"), "remaining_days": xtra.get("remaining_days")},
+        ),
+        "premium_days": (xtra.get("remaining_days"), {}),
+        "credit_amount": ((user.get("credits") or {}).get("totalCreditsAmount"), {}),
+        "no_limit": ("∞" if limits.get("unlimited") else limits.get("orders_without_min_remaining"), {}),
+        "free_express": (limits.get("free_express_remaining"), {}),
+        "bags_amount": (bags.get("current"), {"Max Bags": bags.get("max")}),
+    }
+    return {
+        key: {"state": state, "attributes": attributes}
+        for key, (state, attributes) in values.items()
+        if state is not None
     }
 
 
@@ -442,6 +489,20 @@ class ShopClient:
         for start in range(0, len(chunks), 3):
             await asyncio.gather(*(fetch(chunk) for chunk in chunks[start : start + 3]))
         return {pid: self._brands.get(pid, "") for pid in ids}
+
+    async def product_categories(self, ids: list[int]) -> dict[int, dict[str, str]]:
+        """Name der Kategorie je Ebene für jedes Produkt."""
+        query = "&".join(f"products={pid}" for pid in ids)
+        body = await self.request("GET", f"/api/v1/products/categories?{query}")
+        return {
+            item["productId"]: {
+                str(category["level"]): category["name"]
+                for category in item.get("categories") or []
+                if category.get("name") and category.get("level") is not None
+            }
+            for item in (body if isinstance(body, list) else [])
+            if item.get("productId")
+        }
 
     async def own_brands(self) -> set[str]:
         """Namen der Knuspr-Eigenmarken, gesammelt über alle Hauptkategorien."""

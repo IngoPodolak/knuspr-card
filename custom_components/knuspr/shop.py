@@ -4,22 +4,26 @@ from __future__ import annotations
 import asyncio
 import logging
 import time
+from datetime import datetime, timedelta
 from collections.abc import Awaitable, Callable
 from typing import Any
 
 import voluptuous as vol
 
 from .api import (
-    KnusprConnectionError, KnusprError, McpClient, SHELF_TYPES, ShopClient,
-    normalize_card, normalize_cart, normalize_checkout, normalize_delivery, normalize_order,
+    BERLIN, KnusprConnectionError, KnusprError, McpClient, SHELF_TYPES, ShopClient,
+    normalize_account, normalize_card, normalize_cart, normalize_checkout, normalize_delivery, normalize_order,
     normalize_slots,
 )
 from .const import BASE_URL
+from .spending import OrderBook
 
 _LOGGER = logging.getLogger(__name__)
 
 FAVOURITES_TTL = 600
 DELIVERY_TTL = 45
+ACCOUNT_TTL = 300
+ARRIVED_FOR = timedelta(hours=6)
 
 PID = vol.All(vol.Coerce(int), vol.Range(min=1))
 SORTS = vol.In(["recommended", "price-asc", "price-desc", "unit-price-asc"])
@@ -53,9 +57,12 @@ def action(name: str, schema: dict[Any, Any] | None = None) -> Callable[[Handler
 class KnusprShop:
     """Verbindet Shop-Daten und Kontofunktionen."""
 
-    def __init__(self, web: ShopClient, mcp: McpClient) -> None:
+    def __init__(self, web: ShopClient, mcp: McpClient, book: OrderBook | None = None) -> None:
         self.web = web
         self.mcp = mcp
+        self.book = book or OrderBook(mcp, web)
+        self._account: tuple[float, dict[str, Any]] | None = None
+        self._eta: tuple[Any, str] | None = None
         self._cart_lock = asyncio.Lock()
         self._favourites: tuple[float, list[int]] | None = None
         self._favourites_lock = asyncio.Lock()
@@ -123,22 +130,59 @@ class KnusprShop:
             data["filters"], data.get("query"), data.get("kind", "normal"), data.get("category")
         )
 
-    @action("delivery")
+    @action("delivery", {vol.Optional("refresh", default=False): bool})
     async def _delivery(self, data: dict[str, Any]) -> Any:
         async with self._next_lock:
             now = time.monotonic()
-            if self._next is None or now - self._next[0] > DELIVERY_TTL:
-                body = await self.mcp.call("fetch_orders", {"limit": 5, "order_type": "upcoming"})
-                orders = [o for o in body.get("orders") or [] if o.get("id")]
-                order = min(
-                    orders, default=None,
-                    key=lambda o: (o.get("deliverySlot") or {}).get("timeRange") or "9",
-                )
-                self._next = (
-                    now,
-                    normalize_delivery(order, body.get("deliveryAnnouncements") or []) if order else None,
-                )
+            if data["refresh"] or self._next is None or now - self._next[0] > DELIVERY_TTL:
+                self._next = (now, await self._next_delivery())
             return self._next[1]
+
+    async def _next_delivery(self) -> dict[str, Any] | None:
+        body = await self.mcp.call("fetch_orders", {"limit": 5, "order_type": "upcoming"})
+        orders = [o for o in body.get("orders") or [] if o.get("id")]
+        if orders:
+            order = min(orders, key=lambda o: (o.get("deliverySlot") or {}).get("timeRange") or "9")
+            result = normalize_delivery(order, body.get("deliveryAnnouncements") or [])
+            _LOGGER.debug(
+                "Lieferung: Zustand %s, Schritt %s, Ankündigungen %s",
+                order.get("state"), result["status"], body.get("deliveryAnnouncements"),
+            )
+            # Verschwindet die Ankündigung, gilt die letzte genannte Ankunftszeit weiter.
+            if result["eta"]:
+                self._eta = (result["id"], result["eta"])
+            elif self._eta and self._eta[0] == result["id"]:
+                result["eta"] = self._eta[1]
+                result["status"] = result["status"] or "IN_QUEUE"
+            return result
+        # Nichts mehr offen: Eine gerade gelieferte Bestellung noch einige Stunden zeigen.
+        body = await self.mcp.call("fetch_orders", {"limit": 1, "order_type": "delivered"})
+        for order in body.get("orders") or []:
+            result = normalize_delivery({**order, "state": "DELIVERED"}, [])
+            if result["till"] and datetime.now(BERLIN) - datetime.fromisoformat(result["till"]) < ARRIVED_FOR:
+                return result
+        return None
+
+    @action("account", {vol.Optional("refresh", default=False): bool})
+    async def _account_values(self, data: dict[str, Any]) -> Any:
+        now = time.monotonic()
+        if data["refresh"] or self._account is None or now - self._account[0] > ACCOUNT_TTL:
+            user, bags = await asyncio.gather(
+                self.mcp.call("get_user_info"), self.mcp.call("get_user_reusable_bags_info"),
+                return_exceptions=True,
+            )
+            if isinstance(user, BaseException):
+                raise user
+            if isinstance(bags, BaseException):
+                _LOGGER.debug("Taschen nicht verfügbar: %s", bags)
+                bags = {}
+            self._account = (now, normalize_account(user, bags))
+        await self.book.refresh(force=data["refresh"])
+        return {
+            "values": {**self._account[1], **self.book.summary()},
+            "loading": self.book.loading,
+            "error": self.book.error,
+        }
 
     @action("shelf", {
         vol.Required("kind"): str,
