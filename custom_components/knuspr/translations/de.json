@@ -1,0 +1,50 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Knuspr einrichten",
+        "menu_options": {
+          "reuse": "Anmeldung der Rohlík/Knuspr-Integration übernehmen",
+          "login": "E-Mail und Passwort eingeben"
+        }
+      },
+      "reuse": {
+        "title": "Anmeldung übernehmen",
+        "description": "E-Mail und Passwort deines Knuspr-Kontos werden aus der vorhandenen Rohlík/Knuspr-Integration in diese Integration kopiert. Sie bleiben in deinem Home Assistant und werden nur an Knuspr gesendet."
+      },
+      "login": {
+        "title": "Bei Knuspr anmelden",
+        "data": {
+          "email": "E-Mail",
+          "password": "Passwort"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Neu bei Knuspr anmelden",
+        "description": "Knuspr hat die gespeicherte Anmeldung abgelehnt.",
+        "data": {
+          "password": "Passwort"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "E-Mail oder Passwort stimmt nicht.",
+      "cannot_connect": "Knuspr ist gerade nicht erreichbar."
+    },
+    "abort": {
+      "already_configured": "Dieses Knuspr-Konto ist schon eingerichtet.",
+      "single_instance_allowed": "Knuspr ist schon eingerichtet.",
+      "reauth_successful": "Die Anmeldung wurde erneuert."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Knuspr-Optionen",
+        "data": {
+          "admin_only": "Stornieren und Reklamieren nur für Administratoren"
+        }
+      }
+    }
+  }
+}

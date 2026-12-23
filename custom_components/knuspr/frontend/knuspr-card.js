@@ -1,0 +1,631 @@
+/*
+ * Knuspr Shop – Einkaufen bei Knuspr im Home-Assistant-Dashboard.
+ * Inoffizielles Projekt, nicht von Knuspr. Produktbilder lädt der Browser direkt von Knuspr.
+ * https://github.com/IngoPodolak/knuspr-card
+ */
+const VERSION = "0.1.0";
+const ICONS = {"basket":"M5.5,21C4.72,21 4.04,20.55 3.71,19.9V19.9L1.1,10.44L1,10A1,1 0 0,1 2,9H6.58L11.18,2.43C11.36,2.17 11.66,2 12,2C12.34,2 12.65,2.17 12.83,2.44L17.42,9H22A1,1 0 0,1 23,10L22.96,10.29L20.29,19.9C19.96,20.55 19.28,21 18.5,21H5.5M12,4.74L9,9H15L12,4.74M12,13A2,2 0 0,0 10,15A2,2 0 0,0 12,17A2,2 0 0,0 14,15A2,2 0 0,0 12,13Z","search":"M9.5,3A6.5,6.5 0 0,1 16,9.5C16,11.11 15.41,12.59 14.44,13.73L14.71,14H15.5L20.5,19L19,20.5L14,15.5V14.71L13.73,14.44C12.59,15.41 11.11,16 9.5,16A6.5,6.5 0 0,1 3,9.5A6.5,6.5 0 0,1 9.5,3M9.5,5C7,5 5,7 5,9.5C5,12 7,14 9.5,14C12,14 14,12 14,9.5C14,7 12,5 9.5,5Z","heart":"M12,21.35L10.55,20.03C5.4,15.36 2,12.27 2,8.5C2,5.41 4.42,3 7.5,3C9.24,3 10.91,3.81 12,5.08C13.09,3.81 14.76,3 16.5,3C19.58,3 22,5.41 22,8.5C22,12.27 18.6,15.36 13.45,20.03L12,21.35Z","heartO":"M12.1,18.55L12,18.65L11.89,18.55C7.14,14.24 4,11.39 4,8.5C4,6.5 5.5,5 7.5,5C9.04,5 10.54,6 11.07,7.36H12.93C13.46,6 14.96,5 16.5,5C18.5,5 20,6.5 20,8.5C20,11.39 16.86,14.24 12.1,18.55M16.5,3C14.76,3 13.09,3.81 12,5.08C10.91,3.81 9.24,3 7.5,3C4.42,3 2,5.41 2,8.5C2,12.27 5.4,15.36 10.55,20.03L12,21.35L13.45,20.03C18.6,15.36 22,12.27 22,8.5C22,5.41 19.58,3 16.5,3Z","plus":"M19,13H13V19H11V13H5V11H11V5H13V11H19V13Z","minus":"M19,13H5V11H19V13Z","trash":"M6,19A2,2 0 0,0 8,21H16A2,2 0 0,0 18,19V7H6V19M8,9H16V19H8V9M15.5,4L14.5,3H9.5L8.5,4H5V6H19V4H15.5Z","close":"M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z","back":"M20,11V13H8L13.5,18.5L12.08,19.92L4.16,12L12.08,4.08L13.5,5.5L8,11H20Z","next":"M4,11V13H16L10.5,18.5L11.92,19.92L19.84,12L11.92,4.08L10.5,5.5L16,11H4Z","chev":"M8.59,16.58L13.17,12L8.59,7.41L10,6L16,12L10,18L8.59,16.58Z","truck":"M3,13.5L2.25,12H7.5L6.9,10.5H2L1.25,9H9.05L8.45,7.5H1.11L0.25,6H4A2,2 0 0,1 6,4H18V8H21L24,12V17H22A3,3 0 0,1 19,20A3,3 0 0,1 16,17H12A3,3 0 0,1 9,20A3,3 0 0,1 6,17H4V13.5H3M19,18.5A1.5,1.5 0 0,0 20.5,17A1.5,1.5 0 0,0 19,15.5A1.5,1.5 0 0,0 17.5,17A1.5,1.5 0 0,0 19,18.5M20.5,9.5H18V12H22.46L20.5,9.5M9,18.5A1.5,1.5 0 0,0 10.5,17A1.5,1.5 0 0,0 9,15.5A1.5,1.5 0 0,0 7.5,17A1.5,1.5 0 0,0 9,18.5Z","home":"M10,20V14H14V20H19V12H22L12,3L2,12H5V20H10Z","percent":"M18.5,3.5L3.5,18.5L5.5,20.5L20.5,5.5M7,4A3,3 0 0,0 4,7A3,3 0 0,0 7,10A3,3 0 0,0 10,7A3,3 0 0,0 7,4M17,14A3,3 0 0,0 14,17A3,3 0 0,0 17,20A3,3 0 0,0 20,17A3,3 0 0,0 17,14Z","grid":"M3,11H11V3H3M3,21H11V13H3M13,21H21V13H13M13,3V11H21V3","list":"M17,9H7V7H17M17,13H7V11H17M14,17H7V15H14M12,3A1,1 0 0,1 13,4A1,1 0 0,1 12,5A1,1 0 0,1 11,4A1,1 0 0,1 12,3M19,3H14.82C14.4,1.84 13.3,1 12,1C10.7,1 9.6,1.84 9.18,3H5A2,2 0 0,0 3,5V19A2,2 0 0,0 5,21H19A2,2 0 0,0 21,19V5A2,2 0 0,0 19,3Z","repeat":"M17,17H7V14L3,18L7,22V19H19V13H17M7,7H17V10L21,6L17,2V5H5V11H7V7Z","alert":"M11,15H13V17H11V15M11,7H13V13H11V7M12,2C6.47,2 2,6.5 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M12,20A8,8 0 0,1 4,12A8,8 0 0,1 12,4A8,8 0 0,1 20,12A8,8 0 0,1 12,20Z","clock":"M12,20A8,8 0 0,0 20,12A8,8 0 0,0 12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20M12,2A10,10 0 0,1 22,12A10,10 0 0,1 12,22C6.47,22 2,17.5 2,12A10,10 0 0,1 12,2M12.5,7V12.25L17,14.92L16.25,16.15L11,13V7H12.5Z","cart":"M17,18C15.89,18 15,18.89 15,20A2,2 0 0,0 17,22A2,2 0 0,0 19,20C19,18.89 18.1,18 17,18M1,2V4H3L6.6,11.59L5.24,14.04C5.09,14.32 5,14.65 5,15A2,2 0 0,0 7,17H19V15H7.42A0.25,0.25 0 0,1 7.17,14.75C7.17,14.7 7.18,14.66 7.2,14.63L8.1,13H15.55C16.3,13 16.96,12.58 17.3,11.97L20.88,5.5C20.95,5.34 21,5.17 21,5A1,1 0 0,0 20,4H5.21L4.27,2M7,18C5.89,18 5,18.89 5,20A2,2 0 0,0 7,22A2,2 0 0,0 9,20C9,18.89 8.1,18 7,18Z","open":"M14,3V5H17.59L7.76,14.83L9.17,16.24L19,6.41V10H21V3M19,19H5V5H12V3H5C3.89,3 3,3.9 3,5V19A2,2 0 0,0 5,21H19A2,2 0 0,0 21,19V12H19V19Z","check":"M21,7L9,19L3.5,13.5L4.91,12.09L9,16.17L19.59,5.59L21,7Z","pin":"M12,11.5A2.5,2.5 0 0,1 9.5,9A2.5,2.5 0 0,1 12,6.5A2.5,2.5 0 0,1 14.5,9A2.5,2.5 0 0,1 12,11.5M12,2A7,7 0 0,0 5,9C5,14.25 12,22 12,22C12,22 19,14.25 19,9A7,7 0 0,0 12,2Z","card":"M20,8H4V6H20M20,18H4V12H20M20,4H4C2.89,4 2,4.89 2,6V18A2,2 0 0,0 4,20H20A2,2 0 0,0 22,18V6C22,4.89 21.1,4 20,4Z","note":"M20,2A2,2 0 0,1 22,4V16A2,2 0 0,1 20,18H6L2,22V4C2,2.89 2.9,2 4,2H20M4,4V17.17L5.17,16H20V4H4M6,7H18V9H6V7M6,11H15V13H6V11Z","bag":"M16,5V4A2,2 0 0,0 14,2H10A2,2 0 0,0 8,4V5A4,4 0 0,0 4,9V20A2,2 0 0,0 6,22H18A2,2 0 0,0 20,20V9A4,4 0 0,0 16,5M10,4H14V5H10V4M12,9L14,11L12,13L10,11L12,9M18,20H6V16H8V18H9V16H18V20M18,15H6V9A2,2 0 0,1 8,7H16A2,2 0 0,1 18,9V15Z","lock":"M8.5,2C6,2 4,4 4,6.5V7C2.89,7 2,7.89 2,9V18C2,19.11 2.89,20 4,20H8.72C10.18,21.29 12.06,22 14,22A8,8 0 0,0 22,14A8,8 0 0,0 14,6C13.66,6 13.32,6.03 13,6.08C12.76,3.77 10.82,2 8.5,2M8.5,4A2.5,2.5 0 0,1 11,6.5V7H6V6.5A2.5,2.5 0 0,1 8.5,4M14,8A6,6 0 0,1 20,14A6,6 0 0,1 14,20A6,6 0 0,1 8,14A6,6 0 0,1 14,8M13,10V15L16.64,17.19L17.42,15.9L14.5,14.15V10H13Z","star":"M12,1L9,9L1,12L9,15L12,23L15,15L23,12L15,9L12,1Z","refresh":"M17.65,6.35C16.2,4.9 14.21,4 12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20C15.73,20 18.84,17.45 19.73,14H17.65C16.83,16.33 14.61,18 12,18A6,6 0 0,1 6,12A6,6 0 0,1 12,6C13.66,6 15.14,6.69 16.22,7.78L13,11H20V4L17.65,6.35Z"};
+
+const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const icon = (name, size = 20) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="${ICONS[name]}"/></svg>`;
+const money = (v) => `${Number(v || 0).toFixed(2).replace(".", ",")}\u00a0€`;
+const unitName = (u) => ({ piece: "St.", ks: "St.", Stk: "St." })[u] || u;
+const img = (url, cls = "") => `<img class="${cls}" loading="lazy" decoding="async" referrerpolicy="no-referrer" alt="" ${url ? `src="${esc(url)}"` : ""}>`;
+const strip = (html) => new DOMParser().parseFromString(String(html || ""), "text/html").body.textContent.trim();
+const btn = (act, label, ic, cls = "sec", extra = "") => `<button class="bt ${cls}" data-act="${act}" ${extra}>${ic ? icon(ic) : ""}<span>${label}</span></button>`;
+const round = (act, ic, label, cls = "", extra = "") => `<button class="rb ${cls}" data-act="${act}" aria-label="${label}" title="${label}" ${extra}>${icon(ic)}</button>`;
+
+const REASONS = [["missing_item", "Fehlt"], ["bad_quality", "Schlechte Qualität"], ["damaged_item", "Beschädigt"], ["grocery_substitution", "Falscher Artikel"], ["bad_weight", "Falsches Gewicht"], ["other", "Sonstiges"]];
+const NUTRITION = [["energyKCal", "Energie"], ["fats", "Fett"], ["saturatedFats", "davon gesättigt"], ["carbohydrates", "Kohlenhydrate"], ["sugars", "davon Zucker"], ["protein", "Eiweiß"], ["salt", "Salz"]];
+const DEFAULT_SHELVES = [
+  { title: "Deine Favoriten im Angebot", kind: "favorite-sales" },
+  { title: "Angebote", kind: "sales" },
+  { title: "Kühlregal", kind: "normal", category: 532 },
+  { title: "Wurst & Schinken", kind: "normal", category: 663 },
+  { title: "Plant Based", kind: "normal", category: 2416 },
+];
+const MENU = [["home", "Start", "home"], ["sales", "Angebote", "percent"], ["favourites", "Favoriten", "heart"], ["categories", "Kategorien", "grid"], ["orders", "Bestellt", "list"]];
+
+const CSS = `
+:host{display:block;--k:#ff7300;--k-soft:color-mix(in srgb,var(--k) 22%,transparent);--k-fg:#fff;--t:var(--primary-text-color,#f2f3f5);--t2:var(--secondary-text-color,#a2a5ab);--s1:color-mix(in srgb,var(--t) 8%,transparent);--s2:color-mix(in srgb,var(--t) 14%,transparent);--solid:var(--card-background-color,#1e1f23);color:var(--t);font-family:var(--ha-font-family-body,var(--paper-font-body1_-_font-family,system-ui,sans-serif));font-size:15px;line-height:1.3;-webkit-tap-highlight-color:transparent}
+*{box-sizing:border-box}[hidden]{display:none!important}
+button,input,textarea,select{font:inherit;color:inherit}button{border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}button:disabled{opacity:.45;cursor:default}
+:is(button,a,input,textarea):focus-visible{outline:2px solid var(--k);outline-offset:2px}
+svg{flex:none;display:block}small{font-size:13px;color:var(--t2)}b{font-weight:600}
+.root{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+.lay{display:grid;gap:18px;align-items:start;grid-template-columns:minmax(0,1fr)}.tablet .lay{grid-template-columns:78px minmax(0,1fr) 310px}.desktop .lay{grid-template-columns:86px minmax(0,1fr) 340px}
+.tbar{display:flex;gap:10px;align-items:center}.sb{display:flex;align-items:center;gap:10px;background:var(--s1);border-radius:26px;height:50px;padding:0 6px 0 16px;flex:1;min-width:0;color:var(--t2)}.sb input{flex:1;min-width:0;border:0;background:none;outline:0;font-size:16px;color:var(--t);height:100%}.sb input::placeholder{color:var(--t2)}.sb:focus-within{box-shadow:0 0 0 2px var(--k)}.sb input::-webkit-search-cancel-button{display:none}
+.rb{width:42px;height:42px;border-radius:50%;background:var(--s2);display:grid;place-items:center;flex:none}.rb.or{background:var(--k);color:var(--k-fg)}.sb .rb{width:38px;height:38px}
+.mn{display:flex;flex-direction:column;gap:16px;min-width:0}.mn>.sb{flex:none}.tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.sd{display:flex;flex-direction:column;gap:6px;background:var(--s1);border-radius:28px;padding:7px;position:sticky;top:8px}.sd button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:11px 0;border-radius:22px;color:var(--t2);font-size:11px}.sd .on{background:var(--k-soft);color:var(--k)}
+.chs{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -12px;padding:2px 12px}.chs.wrap{flex-wrap:wrap;overflow:visible}.ch{display:flex;gap:6px;align-items:center;border:1px solid color-mix(in srgb,var(--t) 28%,transparent);border-radius:20px;padding:0 13px;height:40px;font-size:14px;font-weight:500;white-space:nowrap;flex:none}.ch.on{background:var(--k-soft);border-color:var(--k)}
+.del{position:relative;display:flex;gap:12px;align-items:center;background:var(--s1);border-radius:28px;padding:8px 8px 8px 18px;min-height:56px;text-align:left;width:100%}.del>svg:first-child{color:var(--k)}
+.cats{display:flex;align-items:flex-start;gap:12px;overflow-x:auto;scrollbar-width:none;margin:0 -12px;padding:2px 12px}.cats button{width:76px;flex:none;font-size:12.5px;line-height:1.2;text-align:center}.cats img{width:68px;height:68px;border-radius:50%;background:#f6f6f6;object-fit:contain;padding:9px;margin:0 auto 6px;display:block}
+.cg{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:14px 10px}.cg button{font-size:13.5px;text-align:center}.cg img{width:100%;aspect-ratio:1;border-radius:24px;background:#f6f6f6;object-fit:contain;padding:14%;display:block;margin-bottom:7px}
+.sh{display:flex;flex-direction:column;gap:9px;min-width:0}.sht{display:flex;justify-content:space-between;align-items:center;gap:10px}.sht b{font-size:18px;font-weight:700}.sht button.all{display:flex;align-items:center;color:var(--k);font-size:14px;font-weight:500;min-height:32px;white-space:nowrap}
+.hsc{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;margin:0 -12px;padding:0 12px;scroll-snap-type:x proximity;scroll-padding:12px}.hsc .pt{width:168px;flex:none;scroll-snap-align:start}.tablet .hsc,.desktop .hsc{margin:0;padding:0;scroll-padding:0;scrollbar-width:thin;scrollbar-color:var(--s2) transparent}.desktop .hsc .pt{width:190px}:is(.hsc,.chs,.cats)::-webkit-scrollbar{height:0}
+.grid{display:grid;gap:18px 10px;grid-template-columns:repeat(2,minmax(0,1fr))}.tablet .grid,.desktop .grid{grid-template-columns:repeat(auto-fill,minmax(168px,1fr))}
+.pt{min-width:0;display:flex;flex-direction:column;gap:4px;align-items:flex-start}.ph{width:100%;aspect-ratio:1;border-radius:22px;background:#f6f6f6;position:relative;margin-bottom:3px;overflow:hidden}.ph .open{position:absolute;inset:0;width:100%;height:100%}.ph img{width:100%;height:100%;object-fit:contain;padding:3%;display:block;mix-blend-mode:multiply}.out .ph img{opacity:.4}
+.tb{position:absolute;top:9px;right:9px;display:flex;flex-direction:column;gap:4px;align-items:flex-end;pointer-events:none}.bd{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;border-radius:9px;padding:3px 8px;white-space:nowrap;background:#ffe9d6;color:#1c2529}
+.ht{position:absolute;left:10px;bottom:10px;color:#d81e05;pointer-events:none}.ht.no{color:#8a8d93}
+.ctl{position:absolute;right:8px;bottom:8px}.add{width:46px;height:46px;border-radius:50%;background:var(--k);color:var(--k-fg);display:grid;place-items:center}.stp{height:44px;border-radius:22px;background:var(--k);color:var(--k-fg);display:flex;align-items:center;font-weight:700;font-size:16px}.stp button{width:36px;height:44px;display:grid;place-items:center}.stp span{min-width:18px;text-align:center}.stp.gr{background:var(--s2);color:var(--t);height:40px}.stp.gr button{width:34px;height:40px}
+.prc{display:flex;align-items:center;gap:8px;min-height:30px}.pp{font-size:23px;font-weight:800;line-height:1;display:flex;align-items:flex-start;border-radius:8px}.pp.sale{padding:4px 6px;background:#ffe55a;color:#1c2529}.pp sup{font-size:12px;line-height:1.1;margin-left:1px;vertical-align:0}.pp em{font:600 13px/1 inherit;font-size:13px;font-style:normal;align-self:flex-end;margin-left:2px}del{color:var(--t2);font-size:14px}
+.nm{font-size:14px;line-height:1.3;font-weight:500;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-align:left;overflow-wrap:anywhere}.nm img{width:14px;height:14px;border-radius:50%;object-fit:cover;vertical-align:-2px;margin-right:4px}
+.big .ph{border-radius:28px;max-height:460px}.big{display:grid;gap:16px}.tablet .big,.desktop .big{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}.big .pp{font-size:36px}.big .pp sup{font-size:18px}.big h2{margin:8px 0 3px;font-size:21px;line-height:1.25}.stack{display:flex;flex-direction:column;gap:10px;align-items:flex-start}.stack>*{max-width:100%}
+.bx{background:var(--s1);border-radius:24px;padding:14px 16px;display:flex;flex-direction:column;gap:11px;width:100%}.bx>.h{color:var(--t2);font-size:14px}.nut{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}.nut div{background:var(--s1);border-radius:16px;padding:10px 12px;display:flex;flex-direction:column}
+.bt{height:50px;border-radius:25px;display:flex;align-items:center;justify-content:center;gap:9px;font-weight:600;padding:0 18px;text-decoration:none;color:inherit;width:100%;white-space:nowrap}.bt.pri{background:var(--k);color:var(--k-fg)}.bt.sec{background:var(--s2)}.bt.red{background:color-mix(in srgb,var(--error-color,#db4437) 26%,transparent)}.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.g2 .bt{height:46px;padding:0 10px;font-size:14px}
+.cbar{display:flex;align-items:center;gap:12px;background:color-mix(in srgb,var(--solid) 92%,var(--t));border-radius:32px;padding:7px 7px 7px 12px;box-shadow:0 6px 24px rgba(0,0,0,.35);position:sticky;bottom:calc(8px + env(safe-area-inset-bottom));z-index:3;width:100%;text-align:left}.cbar .go{background:var(--k);color:var(--k-fg);height:46px;border-radius:23px;display:flex;align-items:center;gap:6px;padding:0 16px;font-weight:650}.mini{display:flex;padding-right:12px}.mini img{width:40px;height:40px;border-radius:50%;background:#f6f6f6;object-fit:contain;padding:4px;border:2px solid var(--solid);margin-right:-14px}
+.cpn{background:var(--s1);border-radius:28px;padding:14px;display:flex;flex-direction:column;gap:12px;position:sticky;top:8px;max-height:calc(100vh - 90px)}.cpn .clw{overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--s2) transparent;margin-right:-8px;padding-right:8px;min-height:120px}
+.clw{display:flex;flex-direction:column;gap:9px}.cl{display:flex;align-items:center;gap:11px}.cl>button{flex:none}.cl .im{width:74px;height:74px;border-radius:18px;background:#f6f6f6;object-fit:contain;padding:5px;display:block}.cpn .cl .im{width:60px;height:60px;border-radius:15px}.cp2{display:flex;gap:7px;align-items:center;flex-wrap:wrap}.cp2 .bd{font-size:11px;padding:2px 6px}.cp2 del{font-size:13px}
+.ln{display:flex;justify-content:space-between;align-items:center;gap:12px}.ln span{color:var(--t2)}.ln b{white-space:nowrap}.sv *{color:var(--k)!important}.tot{border-top:1px solid var(--s2);padding-top:11px}.tot b{font-size:23px;font-weight:700}.pb{height:9px;border-radius:5px;background:var(--s2);overflow:hidden}.pb i{display:block;height:100%;border-radius:5px;background:var(--k)}
+.days{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.days button,.sl{background:var(--s1);border-radius:20px;padding:10px;display:flex;flex-direction:column;align-items:center;gap:3px;border:2px solid transparent}.days .on,.sl.on{background:var(--k-soft);border-color:var(--k)}.sls{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px}.sl{align-items:stretch;text-align:left;border-radius:18px}.sl b{font-size:14px;white-space:nowrap}.bar{height:5px;border-radius:3px;background:var(--s2);margin-top:3px}.bar i{display:block;height:5px;border-radius:3px;background:#5bbf5f}.bar .w{background:#ffb340}
+.kv{display:flex;align-items:center;gap:12px}.ki{width:40px;height:40px;border-radius:50%;background:var(--k-soft);color:var(--k);display:grid;place-items:center;flex:none}textarea,.inp{width:100%;background:var(--s1);border:0;border-radius:18px;padding:12px 14px;resize:vertical;outline:0;min-height:46px}textarea:focus{box-shadow:0 0 0 2px var(--k)}
+.pics{display:flex;gap:7px;overflow-x:auto;scrollbar-width:none}.pics img,.pics i{width:52px;height:52px;flex:none;border-radius:14px;background:#f6f6f6;object-fit:contain;padding:4px}.pics i{background:var(--s2);display:grid;place-items:center;font:600 13px inherit;font-style:normal}
+.row{display:flex;align-items:center;gap:11px;text-align:left;width:100%;border-radius:20px;padding:5px}.row.on{background:var(--k-soft)}.row img{width:54px;height:54px;border-radius:14px;background:#f6f6f6;object-fit:contain;padding:4px;flex:none}.tick{width:32px;height:32px;border-radius:50%;background:var(--s2);display:grid;place-items:center;flex:none}.on .tick{background:var(--k);color:var(--k-fg)}
+.head{display:flex;align-items:center;gap:10px}.head b{font-size:18px;font-weight:700}.empty{padding:34px 16px;text-align:center;color:var(--t2);display:flex;flex-direction:column;gap:14px;align-items:center}.empty .bt{width:auto}
+.sk{background:var(--s1);animation:p 1.3s infinite alternate}@keyframes p{to{opacity:.45}}.pt.skel .ph{background:var(--s1);animation:p 1.3s infinite alternate}.pt.skel u{height:13px;border-radius:7px;width:70%;background:var(--s1)}
+.toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#26272b;color:#fff;border-radius:22px;padding:12px 18px;z-index:20;box-shadow:0 8px 30px rgba(0,0,0,.45);max-width:min(440px,calc(100vw - 32px));font-size:14px}.toast.err{background:#5c2323}
+dialog{border:0;border-radius:28px;padding:20px;background:color-mix(in srgb,var(--solid) 94%,var(--t));color:var(--t);max-width:min(400px,calc(100vw - 32px));width:100%}dialog::backdrop{background:rgba(0,0,0,.6)}dialog h3{margin:0 0 8px;font-size:18px}dialog p{margin:0 0 16px;color:var(--t2)}
+.tile{position:relative;overflow:hidden;display:flex;align-items:center;gap:11px;background:var(--s1);border-radius:32px;min-height:56px;padding:6px 8px;width:100%;text-align:left}.tile .ic{width:44px;height:44px;border-radius:50%;background:var(--k-soft);color:var(--k);display:grid;place-items:center;flex:none;position:relative}.tile .fill{position:absolute;inset:0 auto 0 0;background:var(--k-soft);opacity:.7}.tile .tx,.tile strong{position:relative}.tile strong{color:var(--k);white-space:nowrap;padding-right:8px}
+.nm1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;scroll-behavior:auto!important}}
+`;
+
+class KnusprCard extends HTMLElement {
+  constructor() {
+    super();
+    this.attachShadow({ mode: "open" });
+    this._view = { name: "home" };
+    this._stack = [];
+    this._cache = new Map();
+    this._pending = new Map();
+    this._timers = new Map();
+    this._products = new Map();
+    this._cart = null;
+    this._layout = "phone";
+    this._token = 0;
+    this._sync = (ev) => { if (ev.detail.from !== this) { this._cart = ev.detail.cart; this._paintCart(); } };
+    this._visible = () => { if (!document.hidden && Date.now() - (this._cartAt || 0) > 60000) this._loadCart(); };
+  }
+
+  static getStubConfig() { return { mode: "shop" }; }
+  static getConfigForm() {
+    return {
+      schema: [
+        { name: "mode", selector: { select: { mode: "dropdown", options: [{ value: "shop", label: "Shop" }, { value: "tile", label: "Kachel" }] } } },
+        { name: "layout", selector: { select: { mode: "dropdown", options: [{ value: "auto", label: "Automatisch" }, { value: "phone", label: "Smartphone" }, { value: "tablet", label: "Tablet" }, { value: "desktop", label: "Desktop" }] } } },
+        { name: "navigation_path", selector: { text: {} } },
+      ],
+      computeLabel: (s) => ({ mode: "Ansicht", layout: "Aufteilung", navigation_path: "Ziel der Kachel (z. B. #Knuspr)" })[s.name],
+    };
+  }
+  setConfig(config) {
+    this._config = { mode: "shop", layout: "auto", ...config };
+    this._shelves = Array.isArray(config.shelves) && config.shelves.length ? config.shelves : DEFAULT_SHELVES;
+    this._built = false;
+    if (this._hass) this._build();
+  }
+  getCardSize() { return this._config?.mode === "tile" ? 1 : 12; }
+  getGridOptions() { return this._config?.mode === "tile" ? { columns: 12, rows: 1 } : { columns: "full" }; }
+
+  set hass(hass) {
+    this._hass = hass;
+    if (this._config && !this._built) this._build();
+  }
+
+  connectedCallback() {
+    window.addEventListener("knuspr-cart", this._sync);
+    document.addEventListener("visibilitychange", this._visible);
+    this._ro = new ResizeObserver(([entry]) => this._measure(entry.contentRect.width));
+    this._ro.observe(this);
+    if (this._started) this._visible();
+    this._poll = setInterval(() => { if (!document.hidden && this._started && this.clientWidth) { this._loadCart(); this._loadDelivery(); } }, 300000);
+  }
+  disconnectedCallback() {
+    window.removeEventListener("knuspr-cart", this._sync);
+    document.removeEventListener("visibilitychange", this._visible);
+    this._ro?.disconnect();
+    clearInterval(this._poll);
+  }
+
+  // --- Verbindung ---
+  async _call(action, data = {}) {
+    try {
+      return await this._hass.callWS({ type: "knuspr/call", action, data });
+    } catch (err) {
+      throw new Error(err?.code === "unknown_command" ? "Die Knuspr-Integration ist nicht geladen." : err?.message || "Verbindung unterbrochen.");
+    }
+  }
+  async _cached(key, action, data, ttl = 240000) {
+    const hit = this._cache.get(key);
+    if (hit && Date.now() - hit.at < ttl) return hit.value;
+    const value = await this._call(action, data);
+    this._cache.set(key, { at: Date.now(), value });
+    return value;
+  }
+
+  // --- Aufbau ---
+  _build() {
+    this._built = true;
+    const tile = this._config.mode === "tile";
+    this.shadowRoot.innerHTML = `<style>${CSS}</style>` + (tile ? `<div id="tile"></div>` : `
+      <div class="root phone">
+        <div class="tbar"><button class="rb" data-act="back" aria-label="Zurück" hidden>${icon("back")}</button>
+          <form class="sb" role="search">${icon("search", 22)}<input type="search" enterkeyhint="search" placeholder="Was brauchst du?" aria-label="Produkte suchen" autocomplete="off">${round("clear", "close", "Suche leeren", "", "hidden")}</form></div>
+        <div class="lay"><nav class="sd" hidden></nav><main class="mn"></main><aside class="cpn" hidden></aside></div>
+        <div id="bar"></div>
+      </div><dialog></dialog><div class="toast" role="status" hidden></div>`);
+    if (!this._bound) {
+      this._bound = true;
+      const root = this.shadowRoot;
+      root.addEventListener("click", (ev) => this._click(ev));
+      root.addEventListener("submit", (ev) => { ev.preventDefault(); this._search(true); });
+      root.addEventListener("input", (ev) => this._input(ev));
+      root.addEventListener("error", (ev) => { if (ev.target.tagName === "IMG") ev.target.style.visibility = "hidden"; }, true);
+    }
+    this._started = false;
+    this._measured = false;
+    this._measure(this.clientWidth);
+  }
+  // Erst laden, wenn die Karte sichtbar ist (z. B. nach dem Öffnen des Pop-ups).
+  _start() {
+    this._started = true;
+    this._loadCart();
+    this._loadDelivery();
+    if (this._config.mode === "tile") this._paintTile(); else this._show();
+  }
+  _$(selector) { return this.shadowRoot.querySelector(selector); }
+  _measure(width) {
+    if (!width || !this._config || !this._built) return;
+    const wanted = this._config.layout;
+    const layout = wanted && wanted !== "auto" ? wanted : width >= 1300 ? "desktop" : width >= 820 ? "tablet" : "phone";
+    const root = this._$(".root");
+    if (!root) { if (!this._started) this._start(); return; }
+    const phone = this._layout === "phone";
+    if ( root.classList.contains(layout) && this._layout === layout && this._measured) return;
+    this._measured = true;
+    this._layout = layout;
+    root.className = `root ${layout}`;
+    this._$(".sd").hidden = layout === "phone";
+    this._$(".cpn").hidden = layout === "phone";
+    this._paintNav();
+    this._paintCart();
+    if (!this._started) this._start();
+    else if (layout !== "phone" && this._view.name === "cart") this._go("home", {}, true);
+    else if (phone !== (layout === "phone") && this._view.name === "home") this._show();
+  }
+
+  // --- Navigation ---
+  _go(name, params = {}, reset = false) {
+    if (reset) this._stack = []; else this._stack.push({ ...this._view, scroll: this._scroller()?.scrollTop || 0 });
+    this._view = { name, ...params };
+    if (name !== "search") { const input = this._$(".sb input"); input.value = ""; this._$('[data-act="clear"]').hidden = true; }
+    this._show();
+    this.scrollIntoView({ block: "start" });
+  }
+  _scroller() {
+    let node = this;
+    while (node) {
+      if (node instanceof Element) { const o = getComputedStyle(node).overflowY; if ((o === "auto" || o === "scroll") && node.scrollHeight > node.clientHeight) return node; }
+      node = node.parentNode || node.host;
+    }
+    return document.scrollingElement;
+  }
+  _back() {
+    const previous = this._stack.pop() || { name: "home" };
+    this._view = previous;
+    const input = this._$(".sb input");
+    input.value = previous.name === "search" ? previous.query : "";
+    this._$('[data-act="clear"]').hidden = !input.value;
+    this._show().then(() => { const s = this._scroller(); if (s) s.scrollTop = previous.scroll || 0; });
+  }
+  _paintNav() {
+    const active = this._view.name === "shelf" && this._view.kind === "sales" ? "sales" : this._view.name;
+    this._$(".sd").innerHTML = MENU.map(([id, label, ic]) => `<button data-act="menu" data-id="${id}" class="${active === id ? "on" : ""}" ${active === id ? 'aria-current="page"' : ""}>${icon(ic, 24)}<span>${label}</span></button>`).join("");
+    this._$('.tbar [data-act="back"]').hidden = !this._stack.length;
+  }
+  _menu(id) {
+    if (id === "sales") this._go("shelf", { kind: "sales", title: "Angebote" }, true);
+    else this._go(id, {}, true);
+    if (id !== "home") this._stack = [{ name: "home" }];
+    this._paintNav();
+  }
+  async _show() {
+    const token = ++this._token;
+    this._paintNav();
+    this._paintBar();
+    const paint = (html) => { if (token === this._token) { this._$(".mn").innerHTML = html; return true; } return false; };
+    try {
+      await this[`_view_${this._view.name}`](paint, () => token === this._token);
+    } catch (err) {
+      paint(`<div class="empty"><span>${esc(err.message)}</span>${btn("reload", "Nochmal versuchen", "refresh")}</div>`);
+    }
+  }
+
+  // --- Bausteine ---
+  _qty(id) {
+    if (this._pending.has(id)) return this._pending.get(id);
+    return this._cart?.items.find((i) => i.id === id)?.quantity || 0;
+  }
+  _control(id, grey = false) {
+    const q = this._qty(id);
+    if (!q && !grey) return `<button class="add" data-act="qty" data-id="${id}" data-step="1" aria-label="In den Warenkorb">${icon("plus", 26)}</button>`;
+    return `<div class="stp ${grey ? "gr" : ""}"><button data-act="qty" data-id="${id}" data-step="-1" aria-label="Weniger">${icon(q > 1 ? "minus" : "trash", 18)}</button><span>${q}</span><button data-act="qty" data-id="${id}" data-step="1" aria-label="Mehr">${icon("plus", 20)}</button></div>`;
+  }
+  _badge(b) { return `<span class="bd" style="${b.bg ? `background:${b.bg};` : ""}${b.fg ? `color:${b.fg}` : ""}">${esc(b.text)}</span>`; }
+  _price(p) {
+    if (p.price == null) return "";
+    const [whole, cents] = Number(p.price).toFixed(2).split(".");
+    const sale = p.original_price != null || p.price_bg;
+    return `<div class="prc"><span class="pp ${sale ? "sale" : ""}" style="${p.price_bg ? `background:${p.price_bg};` : ""}${p.price_fg && p.price_bg ? `color:${p.price_fg}` : ""}" aria-label="${money(p.price)}">${whole}<sup>${cents}</sup><em>€</em></span>${p.original_price != null ? `<del>${money(p.original_price)}</del>` : ""}</div>`;
+  }
+  _amount(p) { return [esc(p.amount), p.unit_price ? `${money(p.unit_price)}/${esc(unitName(p.unit))}` : ""].filter(Boolean).join(" | "); }
+  _tile(p) {
+    this._products.set(p.id, p);
+    const product = p.badges.filter((b) => b.pos === "product"), price = p.badges.filter((b) => b.pos === "price");
+    return `<article class="pt ${p.in_stock ? "" : "out"}"><div class="ph"><button class="open" data-act="product" data-id="${p.id}" aria-label="${esc(p.name)}">${img(p.image)}</button><div class="tb">${product.map((b) => this._badge(b)).join("")}</div><span class="ht ${p.favourite ? "" : "no"}">${icon(p.favourite ? "heart" : "heartO", 20)}</span>${p.in_stock ? `<div class="ctl" data-ctl="${p.id}">${this._control(p.id)}</div>` : ""}</div>${this._price(p)}${price.length ? `<div>${price.map((b) => this._badge(b)).join(" ")}</div>` : ""}<button class="nm" data-act="product" data-id="${p.id}">${p.flag ? img(p.flag) : ""}${esc(p.name)}</button><small>${p.in_stock ? this._amount(p) : "Ausverkauft"}</small></article>`;
+  }
+  _skeleton(n, cls) { return `<div class="${cls}">${`<div class="pt skel"><div class="ph"></div><u></u><u></u></div>`.repeat(n)}</div>`; }
+  _grid(list) { return `<div class="grid">${list.map((p) => this._tile(p)).join("")}</div>`; }
+  _head(title, sub = "") { return `<div class="head"><div class="tx"><b>${esc(title)}</b>${sub ? `<small>${esc(sub)}</small>` : ""}</div></div>`; }
+
+  // --- Ansichten ---
+  async _view_home(paint, alive) {
+    const quick = this._layout === "phone" ? `<div class="chs">${MENU.slice(1).map(([id, label, ic]) => `<button class="ch" data-act="menu" data-id="${id}">${icon(ic, 16)}${label}</button>`).join("")}</div>` : "";
+    if (!paint(`<div id="delivery"></div>${quick}<div class="cats" id="cats"></div>${this._shelves.map((s, i) => `<section class="sh" data-shelf="${i}"><div class="sht"><b>${esc(s.title)}</b><button class="all" data-act="shelf" data-id="${i}">Alle ${icon("chev", 18)}</button></div>${this._skeleton(5, "hsc")}</section>`).join("")}`)) return;
+    this._paintDelivery();
+    this._cached("cats", "categories", {}, 3600000).then((list) => {
+      if (alive()) this._$("#cats").innerHTML = list.map((c) => `<button data-act="category" data-id="${c.id}" data-title="${esc(c.name)}">${img(c.image)}${esc(c.name)}</button>`).join("");
+    }).catch(() => { if (alive()) this._$("#cats").hidden = true; });
+    let failed = null, shown = 0;
+    await Promise.all(this._shelves.map(async (s, i) => {
+      const data = { kind: s.kind, size: 12, ...(s.category ? { category: Number(s.category) } : {}) };
+      let result = null;
+      try { result = await this._cached(`shelf:${JSON.stringify(data)}`, "shelf", data); } catch (err) { failed = err; }
+      const box = alive() && this._$(`[data-shelf="${i}"]`);
+      if (!box) return;
+      if (!result?.products.length) { box.remove(); return; }
+      shown++;
+      box.querySelector(".hsc").outerHTML = `<div class="hsc">${result.products.map((p) => this._tile(p)).join("")}</div>`;
+    }));
+    if (failed && !shown) throw failed;
+  }
+  async _pages(paint, alive, head, load) {
+    if (!paint(head + this._skeleton(8, "grid"))) return;
+    let result = await load(null);
+    if (!alive()) return;
+    if (!result.products.length) { paint(`${head}<div class="empty">Hier gibt es gerade nichts.</div>`); return; }
+    paint(`${head}${this._grid(result.products)}<div id="more"></div>`);
+    const seen = new Set(result.products.map((p) => p.id));
+    const more = () => {
+      this._$("#more").innerHTML = result.next != null ? btn("more", "Mehr anzeigen") : "";
+      this._more = async () => {
+        this._$("#more").innerHTML = this._skeleton(2, "grid");
+        try { result = await load(result.next); } catch (err) { this._toast(err.message, true); }
+        if (!alive()) return;
+        const fresh = result.products.filter((p) => !seen.has(p.id) && seen.add(p.id));
+        this._$(".mn .grid").insertAdjacentHTML("beforeend", fresh.map((p) => this._tile(p)).join(""));
+        more();
+      };
+    };
+    more();
+  }
+  async _view_shelf(paint, alive) {
+    const v = this._view;
+    const sorts = [["recommended", "Empfohlen"], ["price-asc", "Preis"], ["unit-price-asc", "Grundpreis"]];
+    const sort = v.sort || "recommended";
+    let subs = [];
+    if (v.kind === "normal") subs = await this._cached(`sub:${v.category}`, "categories", { parent: v.category }, 3600000).catch(() => []);
+    if (!alive()) return;
+    const head = this._head(v.title) + (subs.length ? `<div class="chs">${subs.map((c) => `<button class="ch" data-act="category" data-id="${c.id}" data-title="${esc(c.name)}">${esc(c.name)}</button>`).join("")}</div>` : "") + `<div class="chs">${sorts.map(([id, label]) => `<button class="ch ${id === sort ? "on" : ""}" data-act="sort" data-id="${id}">${label}</button>`).join("")}</div>`;
+    await this._pages(paint, alive, head, (page) => {
+      const data = { kind: v.kind, size: 30, page: page || 0, sort, ...(v.category ? { category: v.category } : {}) };
+      return this._cached(`shelf:${JSON.stringify(data)}`, "shelf", data);
+    });
+  }
+  async _view_search(paint, alive) {
+    const query = this._view.query;
+    await this._pages(paint, alive, this._head(`„${query}“`), (offset) => this._cached(`q:${query}:${offset || 0}`, "search", { query, offset: offset || 0 }, 120000));
+  }
+  async _view_favourites(paint, alive) {
+    if (!paint(this._head("Favoriten") + this._skeleton(8, "grid"))) return;
+    const data = await this._cached("fav", "favourites", {}, 900000);
+    if (!alive()) return;
+    this._fav = data.products;
+    paint(`${this._head("Favoriten", `${data.total} Produkte`)}<div class="sb">${icon("search", 20)}<input data-fav type="search" placeholder="In Favoriten suchen" aria-label="In Favoriten suchen" value="${esc(this._view.filter || "")}"></div><div class="chs" id="favch"></div><div id="favs"></div>`);
+    this._paintFavourites();
+  }
+  _paintFavourites() {
+    const v = this._view, mode = v.mode || "all", words = (v.filter || "").toLowerCase().split(/\s+/).filter(Boolean);
+    this._$("#favch").innerHTML = [["all", "Alle"], ["sale", "Im Angebot"], ["stock", "Verfügbar"]].map(([id, label]) => `<button class="ch ${mode === id ? "on" : ""}" data-act="favmode" data-id="${id}">${id === "sale" ? icon("percent", 16) : ""}${label}</button>`).join("");
+    const list = this._fav.filter((p) => (mode === "all" || (mode === "sale" ? p.original_price != null : p.in_stock)) && words.every((w) => p.name.toLowerCase().includes(w)));
+    const limit = v.limit || 40;
+    this._$("#favs").innerHTML = list.length ? this._grid(list.slice(0, limit)) + (list.length > limit ? `<div style="margin-top:16px">${btn("favmore", `Weitere ${list.length - limit} anzeigen`)}</div>` : "") : `<div class="empty">Kein Favorit passt dazu.</div>`;
+  }
+  async _view_categories(paint) {
+    paint(this._head("Kategorien") + `<div class="cg">${`<div class="sk" style="aspect-ratio:1;border-radius:24px"></div>`.repeat(9)}</div>`);
+    const list = await this._cached("cats", "categories", {}, 3600000);
+    paint(this._head("Kategorien") + `<div class="cg">${list.map((c) => `<button data-act="category" data-id="${c.id}" data-title="${esc(c.name)}">${img(c.image)}${esc(c.name)}</button>`).join("")}</div>`);
+  }
+  async _view_product(paint, alive) {
+    const known = this._products.get(this._view.id);
+    const body = (p, extra) => `<div class="big"><div class="ph">${img(p.images?.[0] || p.image)}<div class="tb">${p.badges.filter((b) => b.pos === "product").map((b) => this._badge(b)).join("")}</div></div><div class="stack">${this._price(p)}${p.badges.filter((b) => b.pos === "price").map((b) => this._badge(b)).join("")}<div><h2>${p.flag ? img(p.flag, "flag") : ""}${esc(p.name)}</h2><small>${this._amount(p)}</small></div>${p.in_stock ? `<div data-ctl="${p.id}" data-wide style="width:100%">${this._wide(p.id)}</div>` : `<small>Ausverkauft</small>`}${extra}</div></div>`;
+    paint(known ? body(known, "") : this._skeleton(1, "big"));
+    const p = await this._cached(`p:${this._view.id}`, "product", { product_id: this._view.id });
+    if (!alive()) return;
+    this._products.set(p.id, p);
+    const facts = NUTRITION.filter(([k]) => p.nutrition[k]).map(([k, label]) => `<div><small>${label}</small><b>${Number(p.nutrition[k].amount).toLocaleString("de-DE")} ${esc(p.nutrition[k].unit.replace("kCal", "kcal"))}</b></div>`).join("");
+    paint(body(p, [p.countries.length ? `<div class="bx"><span class="h">Herkunft</span>${esc(p.countries.join(", "))}</div>` : "", p.ingredients ? `<div class="bx"><span class="h">Zutaten</span>${esc(p.ingredients)}</div>` : "", p.allergens.length ? `<div class="bx"><span class="h">Allergene</span>${esc(p.allergens.join(", "))}</div>` : "", facts ? `<div class="bx"><span class="h">Nährwerte${p.portion ? ` je ${esc(p.portion)}` : ""}</span><div class="nut">${facts}</div></div>` : ""].join("")) + (p.category_id ? `<section class="sh" id="similar"></section>` : ""));
+    if (!p.category_id) return;
+    const data = { kind: "normal", category: p.category_id, size: 12 };
+    const similar = await this._cached(`shelf:${JSON.stringify(data)}`, "shelf", data).catch(() => null);
+    const list = similar?.products.filter((x) => x.id !== p.id) || [];
+    if (alive() && list.length) this._$("#similar").innerHTML = `<div class="sht"><b>Ähnliche Produkte</b></div><div class="hsc">${list.map((x) => this._tile(x)).join("")}</div>`;
+  }
+  _wide(id) { return this._qty(id) ? `<div style="display:flex;gap:10px;align-items:center">${this._control(id)}<small>im Warenkorb</small></div>` : btn("qty", "In den Warenkorb", "cart", "pri", `data-id="${id}" data-step="1"`); }
+  async _view_cart(paint) {
+    paint(`<div id="cartview" class="mn"></div>`);
+    this._paintCart();
+  }
+  async _view_checkout(paint, alive) {
+    if (!paint(this._head("Kasse") + `<div class="sk" style="height:220px;border-radius:24px"></div>`)) return;
+    const [checkout, slots] = await Promise.all([this._call("checkout"), this._call("slots", { day: this._view.day || 0, quarter: !!this._view.quarter })]);
+    if (!alive()) return;
+    this._checkout = checkout; this._slots = slots;
+    this._paintCheckout();
+  }
+  _paintCheckout() {
+    const c = this._checkout, day = this._view.day || 0;
+    const days = [0, 1, 2, 3].map((n) => { const d = new Date(); d.setDate(d.getDate() + n); return `<button data-act="day" data-id="${n}" class="${n === day ? "on" : ""}"><b>${n ? d.toLocaleDateString("de-DE", { weekday: "short" }) : "Heute"}</b><small>${d.toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit" })}</small></button>`; }).join("");
+    const slots = this._slots.slots.map((s) => `<button class="sl ${s.id != null && String(s.id) === String(c.slot_id) ? "on" : ""}" data-act="slot" data-id="${s.id}" ${s.available ? "" : "disabled"}><b>${esc(s.window)}</b><small>${s.available ? `${s.price ? money(s.price) : "gratis"}${s.free <= 25 ? " · fast voll" : ""}` : "ausgebucht"}</small><span class="bar"><i class="${s.free <= 25 ? "w" : ""}" style="width:${100 - Math.max(0, Math.min(100, s.free))}%"></i></span></button>`).join("");
+    const chosen = this._slots.slots.find((s) => s.reservable && String(s.id) === String(c.slot_id));
+    const min = this._cart?.minimum || 0, open = Math.max(0, min - (this._cart?.total || 0));
+    const pics = (this._cart?.items || []);
+    this._$(".mn").innerHTML = `${this._head("Kasse", c.ready ? "Alles bereit" : c.slot_id ? "Es fehlt noch etwas" : "Bitte Lieferzeit wählen")}
+      <div class="pics">${pics.slice(0, 10).map((i) => img(i.image)).join("")}${pics.length > 10 ? `<i>+${pics.length - 10}</i>` : ""}</div>
+      ${c.suborder_available ? `<div class="bx"><b>Zu deiner laufenden Bestellung dazulegen?</b><small>Gleiche Lieferzeit, keine zusätzliche Liefergebühr.</small><div class="g2">${btn("suborder", "Dazulegen", c.suborder ? "check" : "", c.suborder ? "pri" : "sec", 'data-id="1"')}${btn("suborder", "Eigene Lieferung", c.suborder ? "" : "check", c.suborder ? "sec" : "pri", 'data-id="0"')}</div></div>` : ""}
+      ${c.suborder ? "" : `<div class="bx"><span class="h">Lieferzeit${c.slot_text ? ` · ${esc(c.slot_text)}` : ""}</span><div class="days">${days}</div><div class="chs wrap"><button class="ch ${this._view.quarter ? "" : "on"}" data-act="quarter" data-id="0">1 Stunde</button><button class="ch ${this._view.quarter ? "on" : ""}" data-act="quarter" data-id="1">15 Minuten</button></div>${slots ? `<div class="sls">${slots}</div>` : `<small>An diesem Tag liefert Knuspr nicht.</small>`}${chosen ? btn("reserve", `Fenster ${chosen.hold_minutes || 60} min reservieren`, "lock", "sec", `data-id="${chosen.id}" data-type="${esc(chosen.type)}"`) : ""}</div>`}
+      <div class="bx"><div class="kv"><span class="ki">${icon("pin")}</span><div class="tx"><small>Lieferadresse</small><b>${esc(c.address || "fehlt")}</b></div></div>
+        <div class="kv"><span class="ki">${icon("card")}</span><div class="tx"><small>Zahlung</small><b>${c.payment === "ONLINE_PAYMENT" ? `Online${c.card ? ` · ${esc(c.card_brand || "")} ${esc(c.card)}` : ""}` : c.payment === "CARD_ON_PLACE" ? "Karte beim Kurier" : esc(c.payment || "wählst du bei Knuspr")}</b></div></div>
+        <div class="kv"><span class="ki">${icon("bag")}</span><div class="tx"><small>Verpackung</small><b>${c.packaging === "REUSABLE_BAGS" ? "Mehrwegtaschen" : "Papiertüten"}</b></div>${round("packaging", "repeat", "Verpackung wechseln")}</div>
+        <span class="h">Notiz an den Kurier</span><textarea id="note" maxlength="230" rows="2" placeholder="z. B. bitte klingeln">${esc(c.note)}</textarea>${btn("savenote", "Notiz speichern", "check")}</div>
+      <div class="bx">${c.breakdown.map((l) => { const [a, ...b] = String(l).split(":"); return `<div class="ln"><span>${esc(a)}</span><b>${esc(b.join(":").trim())}</b></div>`; }).join("")}<div class="ln tot"><span>Gesamt</span><b>${esc(c.total || money(this._cart?.total))}</b></div>${c.hold && c.hold !== c.total ? `<small>Auf der Karte werden vorübergehend ${esc(c.hold)} reserviert, weil Ware abgewogen wird.</small>` : ""}</div>
+      ${open > 0 && !c.suborder ? `<small>Noch ${money(open)} bis zum Mindestbestellwert.</small>` : ""}
+      ${c.link ? `<a class="bt pri" href="${esc(c.link)}" target="_blank" rel="noopener noreferrer">${icon("open")}<span>Bezahlen bei Knuspr</span></a><small style="text-align:center">Öffnet nur die Zahlungsseite von Knuspr. Erst dort wird verbindlich bestellt.</small>` : `<button class="bt sec" disabled>Bezahlen bei Knuspr</button>`}
+      ${btn("reload", "Kasse aktualisieren", "refresh")}`;
+  }
+  async _view_orders(paint, alive) {
+    if (!paint(this._head("Bestellungen") + `<div class="sk" style="height:200px;border-radius:24px"></div>`)) return;
+    const data = await this._cached("orders", "orders", { limit: 10 }, 60000);
+    if (!alive()) return;
+    const box = (o) => {
+      const upcoming = o.state === "UPCOMING", claimable = o.claim_active && o.claims.some((c) => c.enabled);
+      return `<div class="bx"><div class="kv"><span class="ki">${icon(upcoming ? "truck" : "check")}</span><div class="tx"><b>${esc(this._slotText(o.slot))}</b><small>${o.count ?? o.items.length} Produkte · ${money(o.total)}</small></div></div><div class="pics">${o.items.slice(0, 12).map((i) => img(i.image)).join("")}${o.items.length > 12 ? `<i>+${o.items.length - 12}</i>` : ""}</div>${upcoming ? `<div class="g2">${btn("ordernote", "Kurier-Notiz", "note", "sec", `data-id="${o.id}"`)}${btn("cancel", "Stornieren", "close", "red", `data-id="${o.id}"`)}</div>` : `<div class="g2">${btn("again", "Nochmal", "repeat", "sec", `data-id="${o.id}"`)}${btn("claim", "Reklamieren", "alert", "sec", `data-id="${o.id}" ${claimable ? "" : "disabled"}`)}</div>`}</div>`;
+    };
+    this._orders = data.orders;
+    const up = data.orders.filter((o) => o.state === "UPCOMING"), done = data.orders.filter((o) => o.state !== "UPCOMING");
+    paint(this._head("Bestellungen") + (up.length ? `<div class="sht"><b>Kommend</b></div>${up.map(box).join("")}` : "") + (done.length ? `<div class="sht"><b>Geliefert</b></div>${done.map(box).join("")}<small>Reklamieren geht nur innerhalb der Frist von Knuspr.</small>` : "") || `<div class="empty">Noch keine Bestellungen.</div>`);
+  }
+  async _view_claim(paint) {
+    const order = this._orders.find((o) => o.id === this._view.id), v = this._view;
+    v.picked ||= {};
+    const image = (id) => order.items.find((i) => i.id === id)?.image;
+    const count = Object.keys(v.picked).length;
+    paint(`${this._head("Reklamation", this._slotText(order.slot))}<div class="bx"><span class="h">Was war nicht in Ordnung?</span>${order.claims.map((c) => {
+      const n = v.picked[c.inventory_id] || 0;
+      return `<div style="display:flex;align-items:center;gap:6px"><button class="row ${n ? "on" : ""}" data-act="pick" data-id="${c.inventory_id}" ${c.enabled ? "" : "disabled"} aria-pressed="${!!n}">${img(image(c.id))}<span class="tx"><span class="nm">${esc(c.name)}</span><small>${c.enabled ? `${n || c.remaining} von ${c.remaining} Stück` : c.claimed ? "Schon reklamiert" : "Nicht möglich"}</small></span><span class="tick">${n ? icon("check") : ""}</span></button>${n && c.remaining > 1 ? round("pieces", "repeat", "Stückzahl ändern", "", `data-id="${c.inventory_id}"`) : ""}</div>`;
+    }).join("")}</div><div class="bx"><span class="h">Grund</span><div class="chs wrap" style="margin:0;padding:0">${REASONS.map(([id, label]) => `<button class="ch ${v.reason === id ? "on" : ""}" data-act="reason" data-id="${id}">${label}</button>`).join("")}</div></div><div class="bx"><span class="h">Beschreibung</span><textarea id="claimtext" maxlength="600" rows="3" placeholder="Kurz beschreiben">${esc(v.text || "")}</textarea></div><small>Bei abgelaufener Haltbarkeit oder wenn ein Foto nötig ist, hilft nur der Knuspr-Kundendienst.</small>${btn("sendclaim", "Reklamation prüfen", "next", "pri", count && v.reason ? "" : "disabled")}`);
+  }
+
+  // --- Warenkorb und Lieferung ---
+  async _loadCart() {
+    try {
+      const cart = await this._call("cart");
+      if (!this._pending.size) this._setCart(cart);
+    } catch (err) {
+      this._cartError = err.message;
+      this._paintCart();
+    }
+  }
+  _setCart(cart) {
+    this._cart = cart; this._cartAt = Date.now(); this._cartError = null;
+    this._paintCart();
+    window.dispatchEvent(new CustomEvent("knuspr-cart", { detail: { cart, from: this } }));
+  }
+  _cartBody() {
+    const cart = this._cart;
+    if (!cart) return `<div class="empty">${esc(this._cartError || "Warenkorb wird geladen …")}</div>`;
+    const items = cart.items.filter((i) => this._qty(i.id) > 0);
+    if (!items.length) return `<div class="empty">${icon("cart", 40)}<span>Dein Warenkorb ist leer.</span></div>`;
+    const open = Math.max(0, cart.minimum - cart.total), wait = this._pending.size > 0;
+    return `${cart.minimum ? `<div class="bx"><div class="ln"><span>Ab ${money(cart.minimum)}</span><b>${open ? `noch ${money(open)}` : "erreicht"}</b></div><div class="pb"><i style="width:${Math.min(100, cart.total / cart.minimum * 100)}%"></i></div></div>` : ""}
+      <div class="clw">${items.map((i) => `<div class="cl"><button data-act="product" data-id="${i.id}" aria-label="${esc(i.name)}">${img(i.image, "im")}</button><div class="tx"><span class="nm">${esc(i.name)}</span><small>${this._amount(i)}</small><div class="cp2"><b>${money(i.price)}</b>${i.original_price ? `<del>${money(i.original_price)}</del>` : ""}${(i.badges || []).slice(0, 1).map((b) => this._badge(b)).join("")}</div></div><div data-ctl="${i.id}" data-grey>${this._control(i.id, true)}</div></div>`).join("")}</div>
+      <div class="bx">${cart.savings > 0 ? `<div class="ln sv"><span>Gespart</span><b>−${money(cart.savings)}</b></div>` : ""}<div class="ln ${cart.savings > 0 ? "tot" : ""}"><span>Summe</span><b style="font-size:23px">${money(cart.total)}</b></div>${btn("checkout", wait ? "Wird aktualisiert …" : "Lieferzeit wählen", "clock", "pri", wait ? "disabled" : "")}${cart.messages.map((m) => `<small>${esc(m)}</small>`).join("")}</div>`;
+  }
+  _paintCart() {
+    if (this._config?.mode === "tile") return this._paintTile();
+    if (!this._built) return;
+    for (const node of this.shadowRoot.querySelectorAll("[data-ctl]")) {
+      const id = Number(node.dataset.ctl);
+      node.innerHTML = "wide" in node.dataset ? this._wide(id) : this._control(id, "grey" in node.dataset);
+    }
+    const count = this._cart?.items.reduce((n, i) => n + this._qty(i.id), 0) || 0;
+    if (this._layout !== "phone") {
+      const panel = this._$(".cpn"), scroll = panel.querySelector(".clw")?.scrollTop || 0;
+      panel.innerHTML = `<div class="sht"><b>Warenkorb</b><small>${count} Stück</small></div>${this._cartBody()}`;
+      const list = panel.querySelector(".clw"); if (list) list.scrollTop = scroll;
+    }
+    const view = this._$("#cartview");
+    if (view) view.innerHTML = this._head("Warenkorb", `${count} Stück`) + this._cartBody();
+    this._paintBar();
+  }
+  _paintBar() {
+    const bar = this._$("#bar");
+    if (!bar) return;
+    const cart = this._cart, hide = this._layout !== "phone" || !cart?.items.length || ["cart", "checkout", "claim"].includes(this._view.name);
+    bar.style.cssText = hide ? "display:none" : "display:contents";
+    if (hide) return;
+    const open = Math.max(0, cart.minimum - cart.total);
+    bar.innerHTML = `<button class="cbar" data-act="cart"><span class="mini">${cart.items.slice(-3).map((i) => img(i.image)).join("")}</span><span class="tx"><b>${money(cart.total)}</b><small>${open ? `noch ${money(open)} bis ${money(cart.minimum)}` : `${cart.count} Stück`}</small></span><span class="go">Korb ${icon("next", 18)}</span></button>`;
+  }
+  async _loadDelivery() {
+    try {
+      const data = await this._cached("orders", "orders", { limit: 10 }, 60000);
+      const next = data.orders.filter((o) => o.state === "UPCOMING" && o.slot).sort((a, b) => a.slot.localeCompare(b.slot))[0];
+      this._delivery = next ? { slot: this._slotText(next.slot), total: next.total, text: strip(data.announcements[0]?.content), title: strip(data.announcements[0]?.title) } : null;
+    } catch { this._delivery = null; }
+    if (this._config.mode === "tile") this._paintTile(); else this._paintDelivery();
+  }
+  _paintDelivery() {
+    const box = this._$("#delivery");
+    if (box) { const d = this._delivery; box.hidden = !d; if (d) box.innerHTML = `<button class="del" data-act="menu" data-id="orders">${icon("truck", 24)}<span class="tx"><b>${esc(d.title || `Lieferung ${d.slot}`)}</b><small>${esc(d.text || d.slot)}</small></span>${icon("chev")}</button>`; }
+  }
+  _paintTile() {
+    const cart = this._cart, d = this._delivery, box = this._$("#tile");
+    if (!box) return;
+    const has = cart?.items.length, open = has ? Math.max(0, cart.minimum - cart.total) : 0;
+    const text = this._cartError || (has ? (open ? `Noch ${money(open)} bis ${money(cart.minimum)}` : `${cart.count} Stück im Warenkorb`) : d ? d.text || `Lieferung ${d.slot}` : cart ? "Warenkorb ist leer" : "Lädt …");
+    box.innerHTML = `<button class="tile" data-act="opentile">${has && cart.minimum ? `<span class="fill" style="width:${Math.min(100, cart.total / cart.minimum * 100)}%"></span>` : ""}<span class="ic">${icon(d && !has ? "truck" : has ? "cart" : "basket", 24)}</span><span class="tx"><b>Knuspr</b><small class="nm1">${esc(text)}</small></span>${has ? `<strong>${money(cart.total)}</strong>` : ""}</button>`;
+  }
+  _slotText(range) {
+    const m = /^(\d{4})-(\d\d)-(\d\d) (.+)$/.exec(range || "");
+    if (!m) return range || "";
+    const date = new Date(+m[1], m[2] - 1, +m[3]), today = new Date().toDateString() === date.toDateString();
+    return `${today ? "Heute" : date.toLocaleDateString("de-DE", { weekday: "short", day: "2-digit", month: "2-digit" })} · ${m[4].replace("-", "–")} Uhr`;
+  }
+  _change(id, step) {
+    const max = this._products.get(id)?.max || 50;
+    const wanted = Math.max(0, Math.min(max, 99, this._qty(id) + step));
+    this._pending.set(id, wanted);
+    this._paintCart();
+    clearTimeout(this._timers.get(id));
+    this._timers.set(id, setTimeout(async () => {
+      try {
+        const cart = await this._call("set_quantity", { product_id: id, quantity: wanted });
+        if (this._pending.get(id) === wanted) this._pending.delete(id);
+        this._setCart(cart);
+      } catch (err) {
+        if (this._pending.get(id) === wanted) this._pending.delete(id);
+        this._toast(err.message, true);
+        this._loadCart();
+      }
+    }, 450));
+  }
+
+  // --- Bedienung ---
+  _toast(text, error = false) {
+    const box = this._$(".toast");
+    box.textContent = text; box.className = `toast ${error ? "err" : ""}`; box.hidden = false;
+    clearTimeout(this._toastTimer);
+    this._toastTimer = setTimeout(() => { box.hidden = true; }, error ? 6000 : 3000);
+  }
+  _ask(title, text, yes, danger = false, field = null) {
+    const dialog = this._$("dialog");
+    dialog.innerHTML = `<h3>${esc(title)}</h3><p>${esc(text)}</p>${field != null ? `<textarea maxlength="250" rows="2" style="margin-bottom:14px">${esc(field)}</textarea>` : ""}<div class="g2">${btn("no", "Zurück")}${btn("yes", esc(yes), "", danger ? "red" : "pri")}</div>`;
+    dialog.showModal();
+    return new Promise((resolve) => {
+      this._answer = (ok) => { const value = dialog.querySelector("textarea")?.value; if (dialog.open) dialog.close(); this._answer = null; resolve(ok ? value ?? true : null); };
+      dialog.oncancel = () => this._answer?.(false);
+    });
+  }
+  _search(now = false) {
+    const query = this._$(".tbar input").value.trim();
+    this._$('[data-act="clear"]').hidden = !query;
+    clearTimeout(this._searchTimer);
+    if (query.length < 2) return;
+    this._searchTimer = setTimeout(() => {
+      if (this._view.name === "search") { if (this._view.query !== query || now) { this._view = { name: "search", query }; this._show(); } }
+      else this._go("search", { query });
+      if (now) this._$(".tbar input").blur();
+    }, now ? 0 : 500);
+  }
+  _input(ev) {
+    const t = ev.target;
+    if ("fav" in t.dataset) { this._view.filter = t.value; this._view.limit = 40; this._paintFavourites(); }
+    else if (t.id === "claimtext") this._view.text = t.value;
+    else if (t.closest(".tbar")) this._search();
+  }
+  async _busy(button, work, done) {
+    if (button) button.disabled = true;
+    try { const result = await work(); if (done) this._toast(done); return result; }
+    catch (err) { this._toast(err.message, true); return null; }
+    finally { if (button?.isConnected) button.disabled = false; }
+  }
+  async _click(ev) {
+    const node = ev.composedPath().find((n) => n instanceof Element && n.dataset?.act);
+    if (!node || node.disabled) return;
+    const { act, id } = node.dataset, v = this._view;
+    const option = async (action, data) => { const c = await this._busy(node, () => this._call(action, data)); if (c && this._view === v) { this._checkout = c; this._paintCheckout(); } return c; };
+    switch (act) {
+      case "back": return this._back();
+      case "menu": return this._menu(id);
+      case "reload": this._cache.clear(); return this._show();
+      case "clear": this._$(".tbar input").value = ""; node.hidden = true; clearTimeout(this._searchTimer); if (v.name === "search") this._back(); return;
+      case "more": return this._more?.();
+      case "product": return this._go("product", { id: Number(id) });
+      case "category": return this._go("shelf", { kind: "normal", category: Number(id), title: node.dataset.title });
+      case "shelf": { const s = this._shelves[id]; return this._go("shelf", { kind: s.kind, category: s.category ? Number(s.category) : undefined, title: s.title }); }
+      case "sort": v.sort = id; return this._show();
+      case "favmode": v.mode = id; v.limit = 40; return this._paintFavourites();
+      case "favmore": v.limit = (v.limit || 40) + 40; return this._paintFavourites();
+      case "qty": return this._change(Number(id), Number(node.dataset.step));
+      case "cart": return this._go("cart");
+      case "checkout": return this._go("checkout");
+      case "opentile": {
+        const path = this._config.navigation_path;
+        if (path) { history.pushState(null, "", path); window.dispatchEvent(new CustomEvent("location-changed", { bubbles: true, composed: true })); }
+        return;
+      }
+      case "day": case "quarter": {
+        if (act === "day") v.day = Number(id); else v.quarter = id === "1";
+        const slots = await this._busy(node, () => this._call("slots", { day: v.day || 0, quarter: !!v.quarter }));
+        if (slots && this._view === v) { this._slots = slots; this._paintCheckout(); }
+        return;
+      }
+      case "slot": return option("select_slot", { slot_id: Number(id) });
+      case "reserve": return this._busy(node, () => this._call("reserve_slot", { slot_id: Number(id), slot_type: node.dataset.type }), "Lieferfenster reserviert.");
+      case "suborder": return option("checkout_options", { suborder: id === "1" });
+      case "packaging": return option("checkout_options", { packaging: this._checkout.packaging === "REUSABLE_BAGS" ? "PAPER_BAGS" : "REUSABLE_BAGS" });
+      case "savenote": if (await option("checkout_options", { note: this._$("#note").value })) this._toast("Notiz gespeichert."); return;
+      case "again": {
+        const cart = await this._busy(node, () => this._call("repeat_order", { order_id: Number(id) }), "Alles liegt im Warenkorb.");
+        if (cart) this._setCart(cart);
+        return;
+      }
+      case "ordernote": {
+        const order = this._orders.find((o) => o.id === Number(id));
+        const note = await this._ask("Notiz an den Kurier", "Die Notiz ersetzt die bisherige.", "Speichern", false, order?.note || "");
+        if (note != null) { await this._busy(node, () => this._call("order_note", { order_id: Number(id), note }), "Notiz gespeichert."); this._cache.delete("orders"); }
+        return;
+      }
+      case "cancel": {
+        const order = this._orders.find((o) => o.id === Number(id));
+        if (!(await this._ask("Bestellung stornieren?", `${this._slotText(order.slot)}, ${money(order.total)}. Das lässt sich nicht rückgängig machen. Die Produkte kommen zurück in den Warenkorb.`, "Stornieren", true))) return;
+        if (await this._busy(node, () => this._call("cancel_order", { order_id: Number(id), confirm: true }), "Bestellung storniert.")) { this._cache.delete("orders"); this._loadCart(); this._show(); }
+        return;
+      }
+      case "claim": return this._go("claim", { id: Number(id) });
+      case "pick": { const c = this._orders.find((o) => o.id === v.id).claims.find((x) => x.inventory_id === Number(id)); if (v.picked[id]) delete v.picked[id]; else v.picked[id] = c.remaining; return this._show(); }
+      case "pieces": { const c = this._orders.find((o) => o.id === v.id).claims.find((x) => x.inventory_id === Number(id)); v.picked[id] = v.picked[id] > 1 ? v.picked[id] - 1 : c.remaining; return this._show(); }
+      case "reason": v.reason = id; return this._show();
+      case "sendclaim": {
+        const order = this._orders.find((o) => o.id === v.id);
+        const items = order.claims.filter((c) => v.picked[c.inventory_id]).map((c) => ({ inventory_id: c.inventory_id, pieces: v.picked[c.inventory_id], name: c.name }));
+        const label = REASONS.find(([r]) => r === v.reason)[1];
+        if (!(await this._ask("Reklamation absenden?", `${items.map((i) => `${i.pieces} × ${i.name}`).join(", ")}. Grund: ${label}. Nimmt Knuspr sie an, wird der Betrag deinem Knuspr-Konto gutgeschrieben.`, "Absenden"))) return;
+        const result = await this._busy(node, () => this._call("claim", { order_id: v.id, reason: v.reason, text: v.text || "", items, confirm: true }));
+        if (result) { this._cache.delete("orders"); this._menu("orders"); this._toast(result.credits ? `Gutgeschrieben: ${money(result.credits)}` : "Reklamation ist bei Knuspr."); }
+        return;
+      }
+      case "yes": return this._answer?.(true);
+      case "no": return this._answer?.(false);
+    }
+  }
+}
+
+if (!customElements.get("knuspr-card")) {
+  customElements.define("knuspr-card", KnusprCard);
+  window.customCards = window.customCards || [];
+  window.customCards.push({ type: "knuspr-card", name: "Knuspr Shop", description: "Bei Knuspr einkaufen: Suche, Favoriten, Angebote, Warenkorb, Lieferzeit, Bestellungen", preview: false, documentationURL: "https://github.com/IngoPodolak/knuspr-card" });
+  console.info(`%c KNUSPR-CARD %c ${VERSION} `, "background:#ff7300;color:#fff", "");
+}

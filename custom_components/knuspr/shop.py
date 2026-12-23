@@ -1,0 +1,333 @@
+"""Aktionen der Karte. Jede Aktion prüft ihre Eingaben selbst."""
+from __future__ import annotations
+
+import asyncio
+import logging
+from collections.abc import Awaitable, Callable
+from typing import Any
+
+import voluptuous as vol
+
+from .api import (
+    KnusprConnectionError, KnusprError, KnusprAuthError, McpClient, ShopClient,
+    normalize_cart, normalize_checkout, normalize_order, normalize_slots,
+)
+from .const import BASE_URL
+
+_LOGGER = logging.getLogger(__name__)
+
+PID = vol.All(vol.Coerce(int), vol.Range(min=1))
+CLAIM_REASONS = {
+    "missing_item": "Item missing",
+    "bad_quality": "Bad quality",
+    "damaged_item": "Item damaged",
+    "grocery_substitution": "Wrong item delivered",
+    "bad_weight": "Wrong weight",
+    "pests": "Pests",
+    "other": "Other issue",
+}
+
+Handler = Callable[["KnusprShop", dict[str, Any]], Awaitable[Any]]
+ACTIONS: dict[str, tuple[vol.Schema, Handler]] = {}
+# Aktionen mit Folgen: nur mit confirm=true und (je nach Option) nur für Administratoren.
+PROTECTED = {"cancel_order", "claim"}
+
+
+def action(name: str, schema: dict[Any, Any] | None = None) -> Callable[[Handler], Handler]:
+    """Aktion unter ihrem Namen registrieren."""
+
+    def register(func: Handler) -> Handler:
+        ACTIONS[name] = (vol.Schema(schema or {}), func)
+        return func
+
+    return register
+
+
+class KnusprShop:
+    """Verbindet Shop-Daten und Kontofunktionen."""
+
+    def __init__(self, web: ShopClient, mcp: McpClient) -> None:
+        self.web = web
+        self.mcp = mcp
+        self._cart_lock = asyncio.Lock()
+
+    async def run(self, name: str, data: dict[str, Any]) -> Any:
+        """Aktion ausführen."""
+        if name not in ACTIONS:
+            raise KnusprError("Diese Aktion gibt es nicht.")
+        schema, handler = ACTIONS[name]
+        confirmed = data.pop("confirm", False) is True
+        if name in PROTECTED and not confirmed:
+            raise KnusprError("Diese Aktion muss ausdrücklich bestätigt werden.")
+        try:
+            valid = schema(data)
+        except vol.Invalid as err:
+            raise KnusprError(f"Ungültige Angabe: {err}") from err
+        return await handler(self, valid)
+
+    # --- Stöbern ---
+
+    @action("search", {
+        vol.Required("query"): vol.All(str, vol.Strip, vol.Length(min=1, max=100)),
+        vol.Optional("offset", default=0): vol.All(int, vol.Range(min=0, max=2000)),
+    })
+    async def _search(self, data: dict[str, Any]) -> Any:
+        return await self.web.search(data["query"], data["offset"])
+
+    @action("shelf", {
+        vol.Required("kind"): str,
+        vol.Optional("category"): PID,
+        vol.Optional("page", default=0): vol.All(int, vol.Range(min=0, max=100)),
+        vol.Optional("size", default=12): vol.All(int, vol.Range(min=1, max=50)),
+        vol.Optional("sort", default="recommended"): vol.In(
+            ["recommended", "price-asc", "price-desc", "unit-price-asc"]
+        ),
+    })
+    async def _shelf(self, data: dict[str, Any]) -> Any:
+        return await self.web.shelf(
+            data["kind"], data.get("category"), data["page"], data["size"], data["sort"]
+        )
+
+    @action("favourites")
+    async def _favourites(self, data: dict[str, Any]) -> Any:
+        return await self.web.favourites()
+
+    @action("categories", {vol.Optional("parent"): PID})
+    async def _categories(self, data: dict[str, Any]) -> Any:
+        return await self.web.categories(data.get("parent"))
+
+    @action("product", {vol.Required("product_id"): PID})
+    async def _product(self, data: dict[str, Any]) -> Any:
+        return await self.web.product(data["product_id"])
+
+    @action("cards", {vol.Required("product_ids"): vol.All([PID], vol.Length(min=1, max=100))})
+    async def _cards(self, data: dict[str, Any]) -> Any:
+        return await self.web.cards(data["product_ids"])
+
+    # --- Warenkorb ---
+
+    async def cart(self) -> dict[str, Any]:
+        """Warenkorb mit Streich- und Grundpreisen aus den Produktkarten."""
+        cart = await self.web.cart()
+        if cart["items"]:
+            try:
+                cards = {c["id"]: c for c in await self.web.cards([i["id"] for i in cart["items"]])}
+            except KnusprConnectionError:
+                cards = {}
+            for item in cart["items"]:
+                card = cards.get(item["id"]) or {}
+                item["unit_price"] = card.get("unit_price")
+                original = card.get("original_price")
+                full = round(original * item["quantity"], 2) if original else None
+                item["original_price"] = full if full and full > item["price"] else None
+                item["badges"] = [b for b in card.get("badges") or [] if b["pos"] == "price"]
+        if not cart["savings"]:
+            cart["savings"] = round(
+                sum(i["original_price"] - i["price"] for i in cart["items"] if i.get("original_price")), 2
+            )
+        return cart
+
+    @action("cart")
+    async def _cart(self, data: dict[str, Any]) -> Any:
+        return await self.cart()
+
+    @action("set_quantity", {
+        vol.Required("product_id"): PID,
+        vol.Required("quantity"): vol.All(int, vol.Range(min=0, max=99)),
+    })
+    async def _set_quantity(self, data: dict[str, Any]) -> Any:
+        product_id, wanted = data["product_id"], data["quantity"]
+        async with self._cart_lock:
+            current = await self.web.cart()
+            line = next((i for i in current["items"] if i["id"] == product_id), None)
+            have = line["quantity"] if line else 0
+            if wanted != have:
+                try:
+                    if line:
+                        await self.mcp.call(
+                            "update_cart_item", {"product_id": product_id, "quantity": wanted}
+                        )
+                    else:
+                        await self.mcp.call(
+                            "add_items_to_cart",
+                            {"items": [{"productId": product_id, "quantity": wanted}]},
+                        )
+                except (KnusprConnectionError, KnusprAuthError) as err:
+                    _LOGGER.debug("Warenkorb über den Shop statt über MCP: %s", err)
+                    await self._set_quantity_web(product_id, wanted)
+            return await self.cart()
+
+    async def _set_quantity_web(self, product_id: int, wanted: int) -> None:
+        # Neu lesen: Der erste Versuch kann trotz Fehlermeldung gewirkt haben.
+        current = await self.web.cart()
+        line = next((i for i in current["items"] if i["id"] == product_id), None)
+        have = line["quantity"] if line else 0
+        if wanted > have:
+            await self.web.add(product_id, wanted - have)
+        elif wanted < have and line:
+            await self.web.remove(line["line_id"])
+            if wanted:
+                await self.web.add(product_id, wanted)
+
+    @action("clear_cart")
+    async def _clear_cart(self, data: dict[str, Any]) -> Any:
+        async with self._cart_lock:
+            await self.mcp.call("clear_cart")
+            return await self.cart()
+
+    @action("repeat_order", {vol.Required("order_id"): PID})
+    async def _repeat_order(self, data: dict[str, Any]) -> Any:
+        async with self._cart_lock:
+            await self.mcp.call("repeat_order", data)
+            return await self.cart()
+
+    # --- Lieferzeit und Kasse ---
+
+    @action("slots", {
+        vol.Required("day"): vol.All(int, vol.Range(min=0, max=3)),
+        vol.Optional("quarter", default=False): bool,
+    })
+    async def _slots(self, data: dict[str, Any]) -> Any:
+        return normalize_slots(
+            await self.mcp.call(
+                "get_timeslots_checkout",
+                {"timeslots_day": str(data["day"]), "include_15min_slots": data["quarter"]},
+            )
+        )
+
+    async def checkout(self) -> dict[str, Any]:
+        """Kasse samt Link zur Zahlungsseite, sobald alles ausgefüllt ist."""
+        result = normalize_checkout(await self.mcp.call("get_checkout"))
+        result["link"] = None
+        if result["ready"]:
+            link = (await self.mcp.call("get_checkout_link")).get("checkout_link")
+            if isinstance(link, str) and link.startswith(f"{BASE_URL}/"):
+                result["link"] = link
+        return result
+
+    @action("checkout")
+    async def _checkout(self, data: dict[str, Any]) -> Any:
+        return await self.checkout()
+
+    @action("select_slot", {vol.Required("slot_id"): PID})
+    async def _select_slot(self, data: dict[str, Any]) -> Any:
+        await self.mcp.call("change_timeslot_checkout", {"timeslot_id": str(data["slot_id"])})
+        return await self.checkout()
+
+    @action("reserve_slot", {
+        vol.Required("slot_id"): PID,
+        vol.Required("slot_type"): vol.In(["ON_TIME", "VIRTUAL"]),
+    })
+    async def _reserve_slot(self, data: dict[str, Any]) -> Any:
+        return await self.mcp.call(
+            "reserve_timeslot", {"timeslot_id": data["slot_id"], "slot_type": data["slot_type"]}
+        )
+
+    @action("unreserve_slot")
+    async def _unreserve_slot(self, data: dict[str, Any]) -> Any:
+        return await self.mcp.call("unreserve_timeslot")
+
+    @action("checkout_options", {
+        vol.Optional("note"): vol.All(str, vol.Length(max=230)),
+        vol.Optional("packaging"): vol.In(["PAPER_BAGS", "REUSABLE_BAGS"]),
+        vol.Optional("use_credits"): bool,
+        vol.Optional("suborder"): bool,
+    })
+    async def _checkout_options(self, data: dict[str, Any]) -> Any:
+        if "note" in data:
+            await self.mcp.call("update_courier_instructions_checkout", {"note": data["note"]})
+        if "packaging" in data:
+            await self.mcp.call(
+                "change_checkout_packaging", {"selected_packaging": data["packaging"]}
+            )
+        if "use_credits" in data:
+            await self.mcp.call(
+                "update_payment_method_checkout", {"use_credits": data["use_credits"]}
+            )
+        if "suborder" in data:
+            await self.mcp.call("set_checkout_as_suborder", {"is_suborder": data["suborder"]})
+        return await self.checkout()
+
+    # --- Bestellungen ---
+
+    @action("orders", {vol.Optional("limit", default=8): vol.All(int, vol.Range(min=1, max=15))})
+    async def _orders(self, data: dict[str, Any]) -> Any:
+        body = await self.mcp.call("fetch_orders", {"limit": data["limit"], "order_type": "both"})
+        orders = [normalize_order(order) for order in body.get("orders") or []]
+        missing = [i["id"] for o in orders for i in o["items"] if i["id"] and not i["image"]]
+        if missing:
+            try:
+                images = {c["id"]: c["image"] for c in await self.web.cards(missing)}
+            except KnusprConnectionError:
+                images = {}
+            for order in orders:
+                for item in order["items"]:
+                    item["image"] = item["image"] or images.get(item["id"])
+        return {
+            "orders": orders,
+            "announcements": [
+                {"title": a.get("title") or "", "content": a.get("content") or "", "delayed": bool(a.get("isDelayed"))}
+                for a in body.get("deliveryAnnouncements") or []
+            ],
+        }
+
+    @action("order_note", {
+        vol.Required("order_id"): PID,
+        vol.Required("note"): vol.All(str, vol.Length(max=250)),
+    })
+    async def _order_note(self, data: dict[str, Any]) -> Any:
+        return await self.mcp.call("update_order_courier_note", data)
+
+    @action("cancel_order", {vol.Required("order_id"): PID})
+    async def _cancel_order(self, data: dict[str, Any]) -> Any:
+        result = await self.mcp.call(
+            "cancel_order",
+            {"order_id": data["order_id"], "customer_confirmed": True, "readd_items_to_cart": True},
+        )
+        status = result.get("status") if isinstance(result, dict) else None
+        if status != "cancelled":
+            raise KnusprError(
+                "Knuspr hat die Stornierung nicht bestätigt. Bitte prüfe die Bestellung."
+                if status in (None, "unknown")
+                else "Diese Bestellung lässt sich nicht mehr stornieren."
+            )
+        return {"status": status}
+
+    @action("claim", {
+        vol.Required("order_id"): PID,
+        vol.Required("reason"): vol.In(list(CLAIM_REASONS)),
+        vol.Optional("text", default=""): vol.All(str, vol.Length(max=600)),
+        vol.Required("items"): vol.All(
+            [{
+                vol.Required("inventory_id"): PID,
+                vol.Required("pieces"): vol.All(int, vol.Range(min=1, max=99)),
+                vol.Required("name"): vol.All(str, vol.Length(min=1, max=200)),
+            }],
+            vol.Length(min=1, max=20),
+        ),
+    })
+    async def _claim(self, data: dict[str, Any]) -> Any:
+        names = ", ".join(item["name"] for item in data["items"])
+        comment = f"{CLAIM_REASONS[data['reason']]}: {names}"
+        if text := data["text"].strip():
+            comment += f". Customer note (German): {text}"
+        result = await self.mcp.call(
+            "submit_claim",
+            {
+                "order_id": data["order_id"],
+                "items": [
+                    {
+                        "inventoryId": item["inventory_id"],
+                        "claimedPieces": item["pieces"],
+                        "reason": data["reason"],
+                    }
+                    for item in data["items"]
+                ],
+                "commentary": comment[:1020],
+            },
+        )
+        claim_id = result.get("claimId") if isinstance(result, dict) else None
+        if not claim_id:
+            message = result.get("message") if isinstance(result, dict) else None
+            raise KnusprError(str(message or "Knuspr hat die Reklamation nicht bestätigt.")[:400])
+        return {"claim_id": claim_id, "credits": result.get("creditsAmount")}

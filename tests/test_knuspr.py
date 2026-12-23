@@ -1,0 +1,214 @@
+"""Tests mit erfundenen Daten; es wird nie eine echte Verbindung aufgebaut."""
+import json
+from unittest.mock import AsyncMock, patch
+
+import pytest
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+from custom_components.knuspr.api import (
+    KnusprAuthError, KnusprConnectionError, KnusprError, McpClient, ShopClient,
+    image_url, normalize_card, normalize_checkout, normalize_order, normalize_slots, parse_rpc,
+)
+from custom_components.knuspr.const import BASE_URL, DOMAIN, MCP_URL
+from custom_components.knuspr.shop import KnusprShop
+
+LOGIN = f"{BASE_URL}/services/frontend-service/login"
+CART = f"{BASE_URL}/services/frontend-service/v2/cart"
+CREDS = {"email": "test@example.com", "password": "geheim"}
+
+
+def card(pid=1, sale=None):
+    return {
+        "productId": pid, "name": f"Produkt {pid}", "textualAmount": "100 g", "unit": "kg",
+        "image": {"path": f"https://cdn.knuspr.de/{pid}.jpg"}, "favorites": {"favorite": True},
+        "countryOfOriginFlagIconPath": None,
+        "badges": [{"position": "PRICE", "text": "-28 %", "textColor": "#1C2529", "backgroundColor": "red;x:1"}],
+        "prices": {"originalPrice": 1.25, "salePrice": sale, "unitPrice": 8.9, "currency": "EUR",
+                   "salePriceStyle": {"backgroundColor": "#FFE55A"} if sale else None},
+        "stock": {"availabilityStatus": "AVAILABLE", "maxAvailableAmount": 50},
+    }
+
+
+def cart(quantity=0):
+    items = {"1": {"productId": 1, "orderFieldId": 77, "productName": "Produkt 1", "quantity": quantity,
+                   "price": round(0.89 * quantity, 2), "imgPath": "/images/1.jpg"}} if quantity else {}
+    return {"status": 200, "data": {"items": items, "totalPrice": round(0.89 * quantity, 2), "minimalOrderPrice": 39}}
+
+
+def test_card_sale_and_colors():
+    result = normalize_card(card(sale=0.89))
+    assert (result["price"], result["original_price"], result["unit_price"]) == (0.89, 1.25, 8.9)
+    assert result["price_bg"] == "#FFE55A"
+    assert result["badges"][0]["bg"] is None  # fremde Zeichen kommen nicht ins CSS
+    plain = normalize_card(card())
+    assert plain["price"] == 1.25 and plain["original_price"] is None
+
+
+def test_image_url_only_https():
+    assert image_url("/images/a.jpg") == "https://cdn.knuspr.de/images/a.jpg"
+    assert image_url("//evil.example/a.jpg") is None
+    assert image_url("javascript:alert(1)") is None
+
+
+def test_slots():
+    slot = {"timeWindow": "08:00 – 09:00 (8AM - 9AM)", "slotId": 5, "slotType": "VIRTUAL",
+            "reservationEnabled": True, "price": {"amount": 0}, "capacityPercent": 45}
+    full = {"timeWindow": "07:00 – 08:00 (7AM - 8AM)", "capacityPercent": "NO CAPACITY"}
+    result = normalize_slots({"data": {"availabilityDays": {"date": "2030-01-01", "slots": {"8": [slot], "7": [full]}}}})
+    assert [s["window"] for s in result["slots"]] == ["07:00 – 08:00", "08:00 – 09:00"]
+    assert result["slots"][0]["available"] is False and result["slots"][1]["free"] == 45
+
+
+def test_checkout_hides_contact():
+    result = normalize_checkout({"sections": {"contactSection": {"phone": "+490000", "email": "x@example.com"}}})
+    assert "+490000" not in json.dumps(result) and "x@example.com" not in json.dumps(result)
+
+
+def test_order_claims():
+    order = normalize_order({
+        "id": 9, "state": "DELIVERED", "address": "Musterweg 1", "totalPrice": 5,
+        "items": [{"id": 1, "name": "A", "quantity": 2}, {"id": 2, "name": "B", "amount": 3, "images": ["https://cdn.knuspr.de/2.jpg"]}],
+        "warrantyInfo": {"warrantyActive": True, "enabledData": [{"inventoryId": 3, "productId": 1, "name": "A", "remainingPieces": 0}]},
+    })
+    assert "Musterweg" not in json.dumps(order)
+    assert [i["quantity"] for i in order["items"]] == [2, 3]
+    assert order["claims"][0]["enabled"] is False
+
+
+def test_parse_rpc_sse():
+    stream = 'event: message\ndata: {"jsonrpc":"2.0","method":"notifications/progress"}\n\ndata: {"jsonrpc":"2.0","id":4,"result":{"ok":1}}\n\n'
+    assert parse_rpc("text/event-stream", stream, 4)["result"] == {"ok": 1}
+    with pytest.raises(ValueError):
+        parse_rpc("text/event-stream", "data: {}\n\n", 4)
+
+
+def make_shop(session):
+    return KnusprShop(ShopClient(session, **CREDS), McpClient(session, **CREDS))
+
+
+async def test_relogin_after_401(hass, aioclient_mock):
+    aioclient_mock.post(LOGIN, json={"status": 200, "data": {"user": {"id": 1}}})
+    aioclient_mock.get(CART, status=401)
+    client = ShopClient(async_get_clientsession(hass), **CREDS)
+    with pytest.raises(KnusprConnectionError):
+        await client.cart()
+    assert [c[0] for c in aioclient_mock.mock_calls] == ["POST", "GET", "POST", "GET"]
+
+
+async def test_login_rejected(hass, aioclient_mock):
+    aioclient_mock.post(LOGIN, json={"status": 401})
+    with pytest.raises(KnusprAuthError):
+        await ShopClient(async_get_clientsession(hass), **CREDS).login()
+
+
+async def test_quantity_uses_official_interface_and_fallback(hass, aioclient_mock):
+    shop = make_shop(async_get_clientsession(hass))
+    shop.web.cards = AsyncMock(return_value=[normalize_card(card(sale=0.89))])
+    from custom_components.knuspr.api import normalize_cart
+    shop.web.cart = AsyncMock(side_effect=[normalize_cart(cart(2)), normalize_cart(cart(3))])
+    shop.mcp.call = AsyncMock()
+    result = await shop.run("set_quantity", {"product_id": 1, "quantity": 3})
+    shop.mcp.call.assert_awaited_once_with("update_cart_item", {"product_id": 1, "quantity": 3})
+    assert result["items"][0]["original_price"] == 3.75 and result["savings"] == 1.08
+
+    # Schnittstelle fällt aus, hat aber schon gewirkt: Es darf nichts doppelt hinzukommen.
+    shop.web.cart = AsyncMock(side_effect=[normalize_cart(cart(2)), normalize_cart(cart(3)), normalize_cart(cart(3))])
+    shop.mcp.call = AsyncMock(side_effect=KnusprConnectionError("x"))
+    shop.web.add = AsyncMock()
+    await shop.run("set_quantity", {"product_id": 1, "quantity": 3})
+    shop.web.add.assert_not_awaited()
+
+
+async def test_protected_actions_need_confirmation(hass, aioclient_mock):
+    shop = make_shop(async_get_clientsession(hass))
+    shop.mcp.call = AsyncMock(return_value={"status": "cancelled"})
+    with pytest.raises(KnusprError):
+        await shop.run("cancel_order", {"order_id": 1})
+    shop.mcp.call.assert_not_awaited()
+    assert await shop.run("cancel_order", {"order_id": 1, "confirm": True}) == {"status": "cancelled"}
+    shop.mcp.call = AsyncMock(return_value={"status": "unknown"})
+    with pytest.raises(KnusprError, match="nicht bestätigt"):
+        await shop.run("cancel_order", {"order_id": 1, "confirm": True})
+
+
+async def test_claim_needs_claim_id(hass, aioclient_mock):
+    shop = make_shop(async_get_clientsession(hass))
+    data = {"order_id": 1, "reason": "bad_quality", "text": "matschig", "confirm": True,
+            "items": [{"inventory_id": 3, "pieces": 1, "name": "Tomaten"}]}
+    shop.mcp.call = AsyncMock(return_value={"message": "Frist abgelaufen"})
+    with pytest.raises(KnusprError, match="Frist"):
+        await shop.run("claim", dict(data))
+    shop.mcp.call = AsyncMock(return_value={"claimId": 5, "creditsAmount": 2.49})
+    assert (await shop.run("claim", dict(data)))["credits"] == 2.49
+    assert shop.mcp.call.await_args.args[1]["commentary"].startswith("Bad quality: Tomaten")
+
+
+async def test_checkout_link_must_be_knuspr(hass, aioclient_mock):
+    shop = make_shop(async_get_clientsession(hass))
+    shop.mcp.call = AsyncMock(side_effect=[{"checkout_ready": True}, {"checkout_link": "https://www.knuspr.de.evil.example/"}])
+    assert (await shop.run("checkout", {}))["link"] is None
+    shop.mcp.call = AsyncMock(side_effect=[{"checkout_ready": True}, {"checkout_link": "https://www.knuspr.de/pay-by-link"}])
+    assert (await shop.run("checkout", {}))["link"]
+
+
+async def test_mcp_call(hass, aioclient_mock):
+    calls = []
+
+    async def respond(method, url, data):
+        from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClientMockResponse
+        calls.append(data["method"])
+        results = {"initialize": {"protocolVersion": "2025-06-18"},
+                   "tools/call": {"content": [{"type": "text", "text": '{"success": true, "a": 1}'}]}}
+        body = {"jsonrpc": "2.0", "id": data.get("id"), "result": results.get(data["method"], {})}
+        return AiohttpClientMockResponse(method, url, json=body, headers={"Content-Type": "application/json", "Mcp-Session-Id": "s"})
+
+    aioclient_mock.post(MCP_URL, side_effect=respond)
+    client = McpClient(async_get_clientsession(hass), **CREDS)
+    assert (await client.call("get_cart"))["a"] == 1
+    assert calls == ["initialize", "notifications/initialized", "tools/call"]
+
+
+@pytest.fixture
+def frontend():
+    with patch("custom_components.knuspr.add_extra_js_url"):
+        yield
+
+
+async def setup_deps(hass):
+    from homeassistant.setup import async_setup_component
+    hass.config.components.add("frontend")
+    assert await async_setup_component(hass, "http", {})
+    assert await async_setup_component(hass, "websocket_api", {})
+
+
+async def test_flow_reuse_and_websocket(hass, frontend, aioclient_mock, hass_ws_client, hass_read_only_access_token):
+    await setup_deps(hass)
+    aioclient_mock.post(LOGIN, json={"status": 200, "data": {"user": {"id": 1}}})
+    MockConfigEntry(domain="rohlikcz", data={**CREDS, "site": "de"}).add_to_hass(hass)
+    flow = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
+    assert flow["type"] == "menu"
+    flow = await hass.config_entries.flow.async_configure(flow["flow_id"], {"next_step_id": "reuse"})
+    assert flow["type"] == "form"  # erst nach Bestätigung wird kopiert
+    flow = await hass.config_entries.flow.async_configure(flow["flow_id"], {})
+    assert flow["type"] == "create_entry"
+    await hass.async_block_till_done()
+    entry = hass.config_entries.async_entries(DOMAIN)[0]
+    entry.runtime_data.run = AsyncMock(return_value={"ok": True})
+
+    client = await hass_ws_client(hass)
+    await client.send_json_auto_id({"type": "knuspr/call", "action": "cart"})
+    assert (await client.receive_json())["result"] == {"ok": True}
+
+    guest = await hass_ws_client(hass, hass_read_only_access_token)
+    await guest.send_json_auto_id({"type": "knuspr/call", "action": "cancel_order", "data": {"order_id": 1, "confirm": True}})
+    assert (await guest.receive_json())["error"]["code"] == "unauthorized"
+
+
+async def test_flow_manual_wrong_password(hass, frontend, aioclient_mock):
+    await setup_deps(hass)
+    aioclient_mock.post(LOGIN, json={"status": 401})
+    flow = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
+    assert flow["step_id"] == "login"
+    flow = await hass.config_entries.flow.async_configure(flow["flow_id"], CREDS)
+    assert flow["errors"] == {"base": "invalid_auth"}

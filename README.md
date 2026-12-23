@@ -1,0 +1,70 @@
+# Knuspr Shop für Home Assistant
+
+Bei [Knuspr](https://www.knuspr.de) einkaufen, ohne das Dashboard zu verlassen: stöbern, suchen, Favoriten, Warenkorb, Lieferzeit, Bestellungen und Reklamationen. Integration und Karte stecken in einem Paket, die Optik passt zu Bubble Card.
+
+> Inoffizielles Projekt, nicht von Knuspr und nicht mit Knuspr verbunden. Version 0.1 ist eine Testversion.
+
+![Desktop](docs/images/desktop.png)
+
+<img src="docs/images/handy.png" width="300" alt="Smartphone">
+
+*Bilder mit Beispieldaten.*
+
+## Was geht
+
+| Bereich | Funktionen |
+|---|---|
+| Stöbern | Suche, Kategorien, Angebote, Favoriten, Produktdetails mit Zutaten und Nährwerten |
+| Preise | Rabattpreis, Streichpreis, Grundpreis pro kg/l/Stück, Badges wie im Shop |
+| Warenkorb | Mengen ändern, Mindestbestellwert, Ersparnis |
+| Kasse | Lieferzeit wählen und reservieren, Verpackung, Kurier-Notiz, zu laufender Bestellung dazulegen |
+| Bestellungen | Nochmal bestellen, Notiz ändern, stornieren, reklamieren |
+
+## Was nicht geht
+
+- **Verbindlich bestellen:** Knuspr gibt den letzten Schritt nicht frei. Die Karte öffnet dafür die Zahlungsseite von Knuspr.
+- Favoriten ändern (das Herz ist nur eine Anzeige)
+- Reklamationen mit Foto oder wegen abgelaufener Haltbarkeit
+
+## Installation
+
+1. **Einstellungen → Marketplace**: dieses Repository als eigenes Repository vom Typ *Integration* hinzufügen und herunterladen.
+2. Home Assistant neu starten.
+3. **Einstellungen → Geräte & Dienste → Integration hinzufügen → Knuspr Shop**.
+4. Im Dashboard die Karte **Knuspr Shop** hinzufügen. Eine Ressource muss nicht eingetragen werden.
+
+## Karte
+
+```yaml
+type: custom:knuspr-card
+```
+
+| Option | Werte | Bedeutung |
+|---|---|---|
+| `mode` | `shop`, `tile` | Shop oder kleine Kachel |
+| `layout` | `auto`, `phone`, `tablet`, `desktop` | Aufteilung, normalerweise nach Breite |
+| `navigation_path` | z. B. `#Knuspr` | Ziel der Kachel |
+| `shelves` | Liste | Eigene Regale auf der Startseite |
+
+```yaml
+type: custom:knuspr-card
+shelves:
+  - title: Meine Angebote
+    kind: favorite-sales
+  - title: Kühlregal
+    kind: normal
+    category: 532
+```
+
+Mögliche `kind`: `normal` (mit `category`), `favorite`, `sales`, `week-sales`, `favorite-sales`, `premium-sales`, `last-minute`, `multipack`, `bundles`. Die Nummer einer Kategorie steht in ihrer Adresse auf knuspr.de (`/c532-kuehlregal`).
+
+## Sicherheit und Datenschutz
+
+- Die Zugangsdaten liegen in Home Assistant und gehen nur an Knuspr.
+- Stornieren und Reklamieren brauchen eine Bestätigung und sind in der Voreinstellung nur für Administratoren möglich.
+- Alle anderen angemeldeten Home-Assistant-Benutzer können den Warenkorb ändern und die Bestellungen sehen.
+- Produktbilder lädt der Browser direkt von Knuspr. In Home Assistant wird nichts gespeichert.
+
+## Technik
+
+Shop-Daten kommen aus der Web-Schnittstelle von knuspr.de, Kasse, Bestellungen und Reklamationen aus der offiziellen [MCP-Schnittstelle](https://www.knuspr.de/mcp-docs). Die Web-Schnittstelle ist nicht dokumentiert und kann sich jederzeit ändern. Danke an [HA-RohlikCZ](https://github.com/dvejsada/HA-RohlikCZ) und [rohlik-mcp](https://github.com/tomaspavlin/rohlik-mcp) für die Vorarbeit.

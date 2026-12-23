@@ -1,0 +1,14 @@
+{
+  "domain": "knuspr",
+  "name": "Knuspr Shop",
+  "codeowners": ["@IngoPodolak"],
+  "config_flow": true,
+  "dependencies": ["frontend", "http", "websocket_api"],
+  "documentation": "https://github.com/IngoPodolak/knuspr-card",
+  "integration_type": "service",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/IngoPodolak/knuspr-card/issues",
+  "requirements": [],
+  "single_config_entry": true,
+  "version": "0.1.0"
+}
