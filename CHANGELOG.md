@@ -1,5 +1,9 @@
 # Änderungen
 
+## 0.3.2
+
+- Menü in der Handyansicht deutlich sichtbar: feste Leiste mit allen Bereichen statt wischbarer Knöpfe
+
 ## 0.3.1
 
 - „Geliefert“ bleibt sechs Stunden sichtbar, Hinweis auf ein reserviertes Lieferfenster
