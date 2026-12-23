@@ -1,5 +1,15 @@
 # Änderungen
 
+## 0.2.0
+
+- Sortieren nach Preis und nach Preis pro kg, Liter oder Stück in Suche, Kategorien, Angeboten und Favoriten
+- Filter nach Eigenmarken, Marke, Angeboten, BIO und mehr, in den Favoriten auch nach Verfügbarkeit
+- Lieferung mit Ankunftszeit, Stopps und Status, auch ohne die zusätzliche Knuspr-Verbindung
+- Kachel zeigt eine anstehende Lieferung, sonst Anzahl, Preis und Mindestbestellwert des Warenkorbs
+- Suche, Menü und Warenkorb bleiben stehen, nur die Mitte scrollt; die Karte füllt den sichtbaren Bereich (Option `height`)
+- Suchleiste wird nicht mehr von der Kopfzeile verdeckt
+- Kategorien ohne eigenes Bild zeigen ein passendes aus ihren Unterkategorien
+
 ## 0.1.2
 
 - Angebote gelten jetzt auch, wenn ein Produkt über den Ersatzweg in den Warenkorb kommt

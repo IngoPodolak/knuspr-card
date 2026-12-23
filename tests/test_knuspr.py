@@ -8,7 +8,7 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.knuspr.api import (
     KnusprAuthError, KnusprConnectionError, KnusprError, McpClient, ShopClient,
-    image_url, normalize_card, normalize_checkout, normalize_order, normalize_slots, parse_rpc,
+    image_url, normalize_card, normalize_delivery, sort_cards, normalize_checkout, normalize_order, normalize_slots, parse_rpc,
 )
 from custom_components.knuspr.const import BASE_URL, DOMAIN, MCP_URL
 from custom_components.knuspr.shop import KnusprShop
@@ -268,3 +268,55 @@ async def test_connect_and_refresh(hass, frontend, aioclient_mock):
     assert await provider() == "a1"
     assert await provider(force=True) == "a2"
     assert entry.data["token"]["refresh_token"] == "r1"
+
+
+def test_delivery_without_personal_data():
+    order = {"id": 5, "itemsTotalQuantity": 12, "deliverySlot": {"since": "2030-01-01T15:00:00+01:00", "till": "2030-01-01T16:00:00+01:00"},
+             "priceComposition": {"total": {"amount": 42.9}}}
+    tracking = {"courier": {"displayName": "Toni"}, "destination": {"latitude": 1.5, "longitude": 2.5},
+                "progress": {"deliveryStatus": "IN_QUEUE", "estimatedArrival": "2030-01-01T13:40:00Z", "stopsBefore": 6}}
+    result = normalize_delivery(order, tracking)
+    assert result["eta"] == "2030-01-01T15:00:00+01:00"  # nicht vor Beginn des Fensters
+    assert (result["stops"], result["count"], result["total"]) == (6, 12, 42.9)
+    assert "Toni" not in json.dumps(result) and "1.5" not in json.dumps(result)
+    tracking["progress"]["deliveryStatus"] = "ON_THE_WAY"
+    assert normalize_delivery(order, tracking)["eta"] == "2030-01-01T13:40:00+00:00"
+    assert normalize_delivery(order, {})["eta"] is None
+
+
+def test_sort_keeps_units_apart():
+    cards = [{"id": i, "price": p, "unit": u, "unit_price": up} for i, p, u, up in
+             [(1, 3, "kg", 9), (2, 1, "l", 1), (3, 2, "kg", 4), (4, None, "kg", None)]]
+    assert [c["id"] for c in sort_cards(cards, "unit-price-asc")] == [3, 1, 2, 4]
+    assert [c["id"] for c in sort_cards(cards, "price-desc")] == [1, 3, 2, 4]
+
+
+async def test_search_sorts_and_filters(hass, aioclient_mock):
+    client = ShopClient(async_get_clientsession(hass), **CREDS)
+    client.request = AsyncMock(return_value={"data": {"productIds": [1, 2, 3], "totalHits": 3}})
+    client.cards = AsyncMock(return_value=[{"id": i, "price": p, "unit": "kg", "unit_price": 1} for i, p in [(1, 3), (2, 1), (3, 2)]])
+    result = await client.search("milch", 1, 1, "price-asc", ["marke:miil"])
+    assert [p["id"] for p in result["products"]] == [3] and result["next"] == 2
+    assert json.loads(client.request.await_args.kwargs["params"]["filterData"]) == {"filters": [{"filterSlug": "marke", "valueSlug": "miil"}]}
+
+
+async def test_favourites_know_own_brands(hass, aioclient_mock):
+    client = ShopClient(async_get_clientsession(hass), **CREDS)
+    client.shelf = AsyncMock(return_value={"products": [{"id": 1}, {"id": 2}], "next": None})
+
+    async def request(method, path, **kwargs):
+        if path.startswith("/api/v1/products?"):
+            return [{"id": 1, "brand": "Miil"}, {"id": 2, "brand": "Zewa"}]
+        if path.endswith("subcategories"):
+            return {"categoryIds": [7]}
+        return {"filterGroups": [{"tag": "options", "options": [{"key": "knuspr-eigenmarken", "value": "knuspr-eigenmarken", "title": "E"}]},
+                                 {"tag": "marke", "options": [{"key": "marke", "value": "miil", "title": "Miil"}]}]}
+
+    client.request = request
+    result = await client.favourites()
+    assert [(p["brand"], p["own"]) for p in result["products"]] == [("Miil", True), ("Zewa", False)]
+
+
+async def test_bad_filter_rejected(hass, aioclient_mock):
+    with pytest.raises(KnusprError, match="Ungültig"):
+        await make_shop(async_get_clientsession(hass)).run("search", {"query": "x", "filters": ["ohne"]})

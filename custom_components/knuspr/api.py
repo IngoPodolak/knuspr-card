@@ -7,6 +7,7 @@ import logging
 import re
 import time
 from collections.abc import Awaitable, Callable
+from datetime import datetime
 from typing import Any
 from urllib.parse import quote
 
@@ -21,6 +22,9 @@ LOGIN_MAX_AGE = 2 * 3600
 CARD_CHUNK = 40
 CARD_TTL = 300
 MAX_FAVOURITE_PAGES = 40
+SORT_WINDOW = 200
+BRAND_TTL = 24 * 3600
+OWN_BRAND_FILTER = "knuspr-eigenmarken:knuspr-eigenmarken"
 SHELF_TYPES = {
     "normal", "sales", "week-sales", "favorite-sales", "premium-sales",
     "last-minute", "multipack", "bundles", "favorite",
@@ -236,6 +240,79 @@ def normalize_order(raw: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def sort_cards(cards: list[dict[str, Any]], sort: str) -> list[dict[str, Any]]:
+    """Nach Preis oder Grundpreis sortieren; kg, l und Stück bleiben getrennt."""
+    if sort == "unit-price-asc":
+        units = [card["unit"] for card in cards]
+        return sorted(
+            cards,
+            key=lambda c: (
+                c["unit_price"] is None, -units.count(c["unit"]), c["unit"], c["unit_price"] or 0
+            ),
+        )
+    if sort in ("price-asc", "price-desc"):
+        sign = -1 if sort == "price-desc" else 1
+        return sorted(cards, key=lambda c: (c["price"] is None, sign * (c["price"] or 0)))
+    return cards
+
+
+def normalize_filters(payload: dict[str, Any]) -> dict[str, Any]:
+    """Filtergruppen des Shops."""
+    return {
+        "count": payload.get("productsCount"),
+        "groups": [
+            {
+                "title": group.get("title") or "",
+                "tag": group.get("tag") or "",
+                "options": [
+                    {
+                        "id": f"{option['key']}:{option['value']}",
+                        "title": option.get("title") or "",
+                        "count": option.get("matchingProductCount"),
+                    }
+                    for option in group.get("options") or []
+                    if option.get("key") and option.get("value")
+                ],
+            }
+            for group in payload.get("filterGroups") or []
+            if group.get("options")
+        ],
+    }
+
+
+def _time(value: Any) -> datetime | None:
+    try:
+        parsed = datetime.fromisoformat(value)
+    except (TypeError, ValueError):
+        return None
+    return parsed if parsed.tzinfo else None
+
+
+def normalize_delivery(order: dict[str, Any], tracking: dict[str, Any]) -> dict[str, Any]:
+    """Nächste Lieferung; Anschrift, Kurier und Standort werden weggelassen."""
+    slot = order.get("deliverySlot") or tracking.get("deliverySlot") or {}
+    progress = tracking.get("progress") or {}
+    early = tracking.get("earlyDelivery") or {}
+    status = progress.get("deliveryStatus")
+    since = _time(slot.get("since"))
+    eta = _time(progress.get("estimatedArrival"))
+    floor = (_time(early.get("allowedFrom")) if early.get("requested") else None) or since
+    if eta and floor and status == "IN_QUEUE" and eta < floor:
+        eta = floor  # Vor Beginn des Fensters liefert Knuspr nicht.
+    till = _time(slot.get("till"))
+    stops = progress.get("stopsBefore")
+    return {
+        "id": order.get("id"),
+        "since": since.isoformat() if since else None,
+        "till": till.isoformat() if till else None,
+        "eta": eta.isoformat() if eta else None,
+        "status": status,
+        "stops": stops if isinstance(stops, int) else None,
+        "count": order.get("itemsTotalQuantity") or order.get("itemsCount"),
+        "total": ((order.get("priceComposition") or {}).get("total") or {}).get("amount"),
+    }
+
+
 class ShopClient:
     """Lesender Zugriff auf den Shop, dazu Ersatzweg für den Warenkorb."""
 
@@ -246,6 +323,8 @@ class ShopClient:
         self._logged_in_at = 0.0
         self._login_lock = asyncio.Lock()
         self._cards: dict[int, tuple[float, dict[str, Any]]] = {}
+        self._brands: dict[int, str] = {}
+        self._own_brands: tuple[float, set[str]] | None = None
 
     async def login(self, force: bool = False) -> dict[str, Any] | None:
         """Anmelden; nach zwei Stunden wird die Sitzung erneuert."""
@@ -319,17 +398,26 @@ class ShopClient:
             await asyncio.gather(*(fetch(chunk) for chunk in chunks[start : start + 3]))
         return [self._cards[pid][1] for pid in dict.fromkeys(ids) if pid in self._cards]
 
-    async def search(self, query: str, offset: int = 0, limit: int = 30) -> dict[str, Any]:
-        """Produktsuche ohne gesponserte Treffer."""
+    async def search(
+        self, query: str, offset: int = 0, limit: int = 30,
+        sort: str = "recommended", filters: list[str] | None = None,
+    ) -> dict[str, Any]:
+        """Produktsuche ohne gesponserte Treffer.
+
+        Der Shop sortiert Suchtreffer nicht nach Preis. Dafür werden die passendsten
+        Treffer geladen und hier sortiert.
+        """
+        by_price = sort != "recommended"
+        chosen = [dict(zip(("filterSlug", "valueSlug"), f.split(":", 1))) for f in filters or []]
         body = await self.request(
             "GET",
             "/services/frontend-service/search-metadata",
             params={
                 "search": query,
-                "offset": str(offset),
-                "limit": str(limit),
+                "offset": "0" if by_price else str(offset),
+                "limit": str(SORT_WINDOW if by_price else limit),
                 "companyId": "1",
-                "filterData": '{"filters":[]}',
+                "filterData": json.dumps({"filters": chosen}),
                 "canCorrect": "true",
             },
         )
@@ -342,15 +430,84 @@ class ShopClient:
         }
         found = data.get("productIds") or [p.get("productId") for p in data.get("productList") or []]
         ids = [pid for pid in found if isinstance(pid, int) and pid not in sponsored]
+        total = data.get("totalHits") or len(ids)
+        products = await self.cards(ids)
+        if by_price:
+            available = len(products)
+            products = sort_cards(products, sort)[offset : offset + limit]
+            window = available if total > SORT_WINDOW else None
+        else:
+            available, window = total, None
         return {
-            "products": await self.cards(ids),
-            "total": data.get("totalHits") or len(ids),
-            "next": offset + limit if offset + limit < (data.get("totalHits") or 0) else None,
+            "products": products,
+            "total": total,
+            "window": window,
+            "next": offset + limit if offset + limit < available else None,
         }
+
+    async def filters(
+        self, chosen: list[str], query: str | None = None,
+        kind: str = "normal", category: int | None = None,
+    ) -> dict[str, Any]:
+        """Verfügbare Filter mit Trefferzahlen für eine Suche oder ein Regal."""
+        if query is not None:
+            path, body = "search", {"search": query, "query": query, "filters": chosen}
+        else:
+            path = "category"
+            body = {"categoryId": category, "categoryType": kind, "filters": chosen}
+        return normalize_filters(await self.request("POST", f"/api/v1/filters/{path}", json=body))
+
+    async def brands(self, ids: list[int]) -> dict[int, str]:
+        """Marke je Produkt; ändert sich nicht und wird deshalb behalten."""
+        missing = [pid for pid in ids if pid not in self._brands]
+
+        async def fetch(chunk: list[int]) -> None:
+            query = "&".join(f"products={pid}" for pid in chunk)
+            for item in await self.request("GET", f"/api/v1/products?{query}"):
+                if item.get("id") is not None:
+                    self._brands[item["id"]] = item.get("brand") or ""
+
+        chunks = [missing[i : i + CARD_CHUNK] for i in range(0, len(missing), CARD_CHUNK)]
+        for start in range(0, len(chunks), 3):
+            await asyncio.gather(*(fetch(chunk) for chunk in chunks[start : start + 3]))
+        return {pid: self._brands.get(pid, "") for pid in ids}
+
+    async def own_brands(self) -> set[str]:
+        """Namen der Knuspr-Eigenmarken, gesammelt über alle Hauptkategorien."""
+        now = time.monotonic()
+        if self._own_brands and now - self._own_brands[0] < BRAND_TTL:
+            return self._own_brands[1]
+        body = await self.request("GET", "/api/v1/categories/normal/subcategories")
+        ids = body.get("categoryIds") or []
+        names: set[str] = set()
+        for start in range(0, len(ids), 4):
+            results = await asyncio.gather(
+                *(self.filters([OWN_BRAND_FILTER], category=cid) for cid in ids[start : start + 4])
+            )
+            for result in results:
+                options = [o for g in result["groups"] for o in g["options"]]
+                # Ohne Eigenmarken in der Kategorie könnte der Filter wirkungslos sein.
+                if any(o["id"] == OWN_BRAND_FILTER for o in options):
+                    names |= {o["title"] for o in options if o["id"].startswith("marke:")}
+        self._own_brands = (now, names)
+        return names
+
+    async def delivery(self) -> dict[str, Any] | None:
+        """Nächste Lieferung samt Verfolgung oder None."""
+        orders = await self.request("GET", "/api/v3/orders/upcoming")
+        orders = [o for o in orders if o.get("id")] if isinstance(orders, list) else []
+        if not orders:
+            return None
+        order = min(orders, key=lambda o: (o.get("deliverySlot") or {}).get("since") or "9")
+        try:
+            tracking = await self.request("GET", f"/api/v2/orders/{int(order['id'])}/delivery-tracking")
+        except KnusprConnectionError:
+            tracking = {}  # Solange nichts unterwegs ist, gibt es keine Verfolgung.
+        return normalize_delivery(order, tracking if isinstance(tracking, dict) else {})
 
     async def shelf(
         self, kind: str, category: int | None = None, page: int = 0, size: int = 12,
-        sort: str = "recommended",
+        sort: str = "recommended", filters: list[str] | None = None,
     ) -> dict[str, Any]:
         """Regal: Kategorie, Angebote oder Favoriten."""
         if kind not in SHELF_TYPES:
@@ -361,10 +518,10 @@ class ShopClient:
         body = await self.request(
             "GET",
             f"/api/v1/categories/{kind}{path}/products",
-            params={
-                "page": str(page), "size": str(size), "sort": sort,
-                "filter": "", "excludeProductIds": "",
-            },
+            params=[
+                ("page", str(page)), ("size", str(size)), ("sort", sort),
+                *(("filter", entry) for entry in filters or [""]), ("excludeProductIds", ""),
+            ],
         )
         data = body.get("data", body) if isinstance(body, dict) else {}
         ads = {ad.get("productId") for ad in data.get("interactiveProductCardAds") or []}
@@ -385,6 +542,13 @@ class ShopClient:
             if result["next"] is None:
                 break
         unique = {product["id"]: {**product, "favourite": True} for product in products}
+        try:
+            brands, own = await asyncio.gather(self.brands(list(unique)), self.own_brands())
+        except KnusprConnectionError as err:
+            _LOGGER.debug("Favoriten ohne Marken: %s", err)
+        else:
+            for pid, product in unique.items():
+                product["brand"], product["own"] = brands[pid], brands[pid] in own
         return {"products": list(unique.values()), "total": len(unique)}
 
     async def categories(self, parent: int | None = None) -> list[dict[str, Any]]:
@@ -407,13 +571,24 @@ class ShopClient:
         }
         found_ids = [cid for cid in ids if cid in by_id]
 
+        used = {category["image"] for category in by_id.values()}
+
         async def fill_image(category: dict[str, Any]) -> None:
-            # Manche Kategorien haben kein eigenes Bild, dann zeigt das erste Produkt, worum es geht.
+            # Manche Kategorien haben kein eigenes Bild: Unterkategorie, sonst ein Produkt.
+            candidates: list[str | None] = []
             try:
-                first = await self.shelf("normal", category["id"], size=2)
-            except KnusprConnectionError:
-                return
-            category["image"] = next((p["image"] for p in first["products"] if p["image"]), None)
+                if parent is None and category["more"]:
+                    candidates = [c["image"] for c in await self.categories(category["id"])]
+                if not any(url and url not in used for url in candidates):
+                    shelf = await self.shelf("normal", category["id"], size=8)
+                    candidates += [p["image"] for p in shelf["products"]]
+            except KnusprConnectionError as err:
+                _LOGGER.debug("Kein Bild für Kategorie %s: %s", category["id"], err)
+            category["image"] = next(
+                (url for url in candidates if url and url not in used),
+                next((url for url in candidates if url), None),
+            )
+            used.add(category["image"])
 
         missing = [by_id[cid] for cid in found_ids if not by_id[cid]["image"]]
         for start in range(0, len(missing), 4):

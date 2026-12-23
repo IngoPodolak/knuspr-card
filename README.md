@@ -44,6 +44,7 @@ type: custom:knuspr-card
 |---|---|---|
 | `mode` | `shop`, `tile` | Shop oder kleine Kachel |
 | `layout` | `auto`, `phone`, `tablet`, `desktop` | Aufteilung, normalerweise nach Breite |
+| `height` | z. B. `80vh` | Feste Höhe; ohne Angabe füllt die Karte den sichtbaren Bereich |
 | `navigation_path` | z. B. `#Knuspr` | Ziel der Kachel |
 | `shelves` | Liste | Eigene Regale auf der Startseite |
 

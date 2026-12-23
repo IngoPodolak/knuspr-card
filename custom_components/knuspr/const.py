@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 DOMAIN = "knuspr"
-VERSION = "0.1.2"
+VERSION = "0.2.0"
 
 BASE_URL = "https://www.knuspr.de"
 CDN_URL = "https://cdn.knuspr.de"

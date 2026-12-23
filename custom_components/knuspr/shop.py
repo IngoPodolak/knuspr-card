@@ -9,7 +9,7 @@ from typing import Any
 import voluptuous as vol
 
 from .api import (
-    KnusprConnectionError, KnusprError, KnusprAuthError, McpClient, ShopClient,
+    KnusprConnectionError, KnusprError, KnusprAuthError, McpClient, SHELF_TYPES, ShopClient,
     normalize_cart, normalize_checkout, normalize_order, normalize_slots,
 )
 from .const import BASE_URL
@@ -17,6 +17,8 @@ from .const import BASE_URL
 _LOGGER = logging.getLogger(__name__)
 
 PID = vol.All(vol.Coerce(int), vol.Range(min=1))
+SORTS = vol.In(["recommended", "price-asc", "price-desc", "unit-price-asc"])
+FILTERS = vol.All([vol.All(str, vol.Match(r"^[^:]{1,80}:.{1,120}$"))], vol.Length(max=20))
 CLAIM_REASONS = {
     "missing_item": "Item missing",
     "bad_quality": "Bad quality",
@@ -70,22 +72,41 @@ class KnusprShop:
     @action("search", {
         vol.Required("query"): vol.All(str, vol.Strip, vol.Length(min=1, max=100)),
         vol.Optional("offset", default=0): vol.All(int, vol.Range(min=0, max=2000)),
+        vol.Optional("sort", default="recommended"): SORTS,
+        vol.Optional("filters", default=list): FILTERS,
     })
     async def _search(self, data: dict[str, Any]) -> Any:
-        return await self.web.search(data["query"], data["offset"])
+        return await self.web.search(
+            data["query"], data["offset"], sort=data["sort"], filters=data["filters"]
+        )
+
+    @action("filters", {
+        vol.Exclusive("query", "source"): vol.All(str, vol.Strip, vol.Length(min=1, max=100)),
+        vol.Exclusive("kind", "source"): vol.In(sorted(SHELF_TYPES)),
+        vol.Optional("category"): PID,
+        vol.Optional("filters", default=list): FILTERS,
+    })
+    async def _filters(self, data: dict[str, Any]) -> Any:
+        return await self.web.filters(
+            data["filters"], data.get("query"), data.get("kind", "normal"), data.get("category")
+        )
+
+    @action("delivery")
+    async def _delivery(self, data: dict[str, Any]) -> Any:
+        return await self.web.delivery()
 
     @action("shelf", {
         vol.Required("kind"): str,
         vol.Optional("category"): PID,
         vol.Optional("page", default=0): vol.All(int, vol.Range(min=0, max=100)),
         vol.Optional("size", default=12): vol.All(int, vol.Range(min=1, max=50)),
-        vol.Optional("sort", default="recommended"): vol.In(
-            ["recommended", "price-asc", "price-desc", "unit-price-asc"]
-        ),
+        vol.Optional("sort", default="recommended"): SORTS,
+        vol.Optional("filters", default=list): FILTERS,
     })
     async def _shelf(self, data: dict[str, Any]) -> Any:
         return await self.web.shelf(
-            data["kind"], data.get("category"), data["page"], data["size"], data["sort"]
+            data["kind"], data.get("category"), data["page"], data["size"], data["sort"],
+            data["filters"],
         )
 
     @action("favourites")
