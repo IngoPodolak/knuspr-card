@@ -2,40 +2,15 @@
   "config": {
     "step": {
       "user": {
-        "title": "Set up Knuspr",
-        "menu_options": {
-          "reuse": "Use the login of the Rohlík/Knuspr integration",
-          "login": "Enter email and password"
-        }
-      },
-      "reuse": {
-        "title": "Reuse login",
-        "description": "The email and password of your Knuspr account are copied from the existing Rohlík/Knuspr integration into this one. They stay in your Home Assistant and are only sent to Knuspr."
-      },
-      "login": {
-        "title": "Sign in to Knuspr",
-        "data": {
-          "email": "Email",
-          "password": "Password"
-        }
+        "title": "Connect Knuspr",
+        "description": "Best done on a computer. You sign in on the Knuspr website and then copy an address back here. Home Assistant never sees your password."
       },
       "reauth_confirm": {
-        "title": "Sign in to Knuspr again",
-        "description": "Knuspr rejected the saved login.",
-        "data": {
-          "password": "Password"
-        }
-      },
-      "link": {
-        "title": "Connect checkout and orders",
-        "description": "Search and cart are ready. For delivery slots, checkout, orders and claims, Knuspr requires a separate sign-in in the browser.",
-        "menu_options": {
-          "connect": "Sign in to Knuspr now",
-          "later": "Later"
-        }
+        "title": "Renew connection",
+        "description": "The connection to Knuspr has expired. Best done on a computer. You sign in on the Knuspr website and then copy an address back here. Home Assistant never sees your password."
       },
       "reconfigure": {
-        "title": "Connect checkout and orders",
+        "title": "Renew connection",
         "description": "Best done on a computer. You sign in on the Knuspr website and then copy an address back here. Home Assistant never sees your password."
       },
       "connect": {
@@ -47,13 +22,10 @@
       }
     },
     "error": {
-      "invalid_auth": "Wrong email or password.",
-      "cannot_connect": "Knuspr cannot be reached right now.",
       "invalid_answer": "This is not the full address of this sign-in. Copy the whole address bar of the page that cannot be reached.",
       "code_rejected": "Knuspr did not accept the sign-in; it may have expired. Open the sign-in page again with the new link."
     },
     "abort": {
-      "already_configured": "This Knuspr account is already set up.",
       "single_instance_allowed": "Knuspr is already set up.",
       "reauth_successful": "The login was renewed.",
       "reconfigure_successful": "Knuspr is connected.",

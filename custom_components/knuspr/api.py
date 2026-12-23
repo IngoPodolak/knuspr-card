@@ -7,9 +7,10 @@ import logging
 import re
 import time
 from collections.abc import Awaitable, Callable
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any
 from urllib.parse import quote
+from zoneinfo import ZoneInfo
 
 import aiohttp
 
@@ -18,11 +19,10 @@ from .const import BASE_URL, CDN_URL, MCP_URL, VERSION
 _LOGGER = logging.getLogger(__name__)
 
 TIMEOUT = aiohttp.ClientTimeout(total=25)
-LOGIN_MAX_AGE = 2 * 3600
 CARD_CHUNK = 40
 CARD_TTL = 300
-MAX_FAVOURITE_PAGES = 40
 SORT_WINDOW = 200
+BERLIN = ZoneInfo("Europe/Berlin")
 BRAND_TTL = 24 * 3600
 OWN_BRAND_FILTER = "knuspr-eigenmarken:knuspr-eigenmarken"
 SHELF_TYPES = {
@@ -82,6 +82,7 @@ def normalize_card(raw: dict[str, Any]) -> dict[str, Any]:
         "price_fg": _color(style.get("textColor")),
         "image": image_url(raw.get("image")),
         "flag": image_url(raw.get("countryOfOriginFlagIconPath")),
+        "archived": bool(raw.get("archived")),
         "favourite": bool((raw.get("favorites") or {}).get("favorite")),
         "in_stock": stock.get("availabilityStatus", "AVAILABLE") == "AVAILABLE",
         "max": stock.get("maxAvailableAmount"),
@@ -100,7 +101,7 @@ def normalize_card(raw: dict[str, Any]) -> dict[str, Any]:
 
 
 def normalize_cart(payload: dict[str, Any]) -> dict[str, Any]:
-    """Warenkorb vereinheitlichen (Web und MCP liefern dieselbe Struktur)."""
+    """Warenkorb vereinheitlichen."""
     data = payload.get("data") or {}
     items = []
     for key, item in (data.get("items") or {}).items():
@@ -126,7 +127,7 @@ def normalize_cart(payload: dict[str, Any]) -> dict[str, Any]:
         "items": items,
         "total": data.get("totalPrice") or 0,
         "savings": data.get("totalSavings") or 0,
-        "minimum": data.get("minimalOrderPrice") or 0,
+        "minimum": data.get("minimalOrderPrice") or data.get("minimalDeliveryPointOrderPrice") or 0,
         "count": sum(item["quantity"] for item in items),
         "messages": [
             re.sub(r"<[^>]+>", "", banner["message"])
@@ -280,71 +281,45 @@ def normalize_filters(payload: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def _time(value: Any) -> datetime | None:
-    try:
-        parsed = datetime.fromisoformat(value)
-    except (TypeError, ValueError):
-        return None
-    return parsed if parsed.tzinfo else None
-
-
-def normalize_delivery(order: dict[str, Any], tracking: dict[str, Any]) -> dict[str, Any]:
-    """Nächste Lieferung; Anschrift, Kurier und Standort werden weggelassen."""
-    slot = order.get("deliverySlot") or tracking.get("deliverySlot") or {}
-    progress = tracking.get("progress") or {}
-    early = tracking.get("earlyDelivery") or {}
-    status = progress.get("deliveryStatus")
-    since = _time(slot.get("since"))
-    eta = _time(progress.get("estimatedArrival"))
-    floor = (_time(early.get("allowedFrom")) if early.get("requested") else None) or since
-    if eta and floor and status == "IN_QUEUE" and eta < floor:
-        eta = floor  # Vor Beginn des Fensters liefert Knuspr nicht.
-    till = _time(slot.get("till"))
-    stops = progress.get("stopsBefore")
+def normalize_delivery(order: dict[str, Any], announcements: list[dict[str, Any]]) -> dict[str, Any]:
+    """Nächste Lieferung aus Bestellung und Ankündigung; ohne Anschrift und Kurier."""
+    slot = re.match(
+        r"(\d{4}-\d\d-\d\d) (\d\d:\d\d)\s*[-–]\s*(\d\d:\d\d)",
+        (order.get("deliverySlot") or {}).get("timeRange") or "",
+    )
+    since = till = eta = None
+    if slot:
+        since, till = (
+            datetime.fromisoformat(f"{slot[1]}T{clock}").replace(tzinfo=BERLIN) for clock in slot.group(2, 3)
+        )
+        if till <= since:
+            till += timedelta(days=1)
+        for announcement in announcements:
+            text = re.sub(r"<[^>]+>", "", announcement.get("content") or "")
+            if found := re.search(r"um ca\.?\s*(\d{1,2}):(\d\d)", text):
+                eta = since.replace(hour=int(found[1]) % 24, minute=int(found[2]) % 60)
+                break
     return {
         "id": order.get("id"),
         "since": since.isoformat() if since else None,
         "till": till.isoformat() if till else None,
         "eta": eta.isoformat() if eta else None,
-        "status": status,
-        "stops": stops if isinstance(stops, int) else None,
-        "count": order.get("itemsTotalQuantity") or order.get("itemsCount"),
-        "total": ((order.get("priceComposition") or {}).get("total") or {}).get("amount"),
+        # Eine Ankunftszeit nennt Knuspr erst, wenn die Bestellung in einer Tour steckt.
+        "status": "IN_QUEUE" if eta else None,
+        "stops": None,
+        "count": order.get("itemsCount"),
+        "total": order.get("totalPrice"),
     }
 
 
 class ShopClient:
-    """Lesender Zugriff auf den Shop, dazu Ersatzweg für den Warenkorb."""
+    """Öffentliches Sortiment des Shops: Suche, Regale, Preise, Bilder. Ohne Anmeldung."""
 
-    def __init__(self, session: aiohttp.ClientSession, email: str, password: str) -> None:
+    def __init__(self, session: aiohttp.ClientSession) -> None:
         self._session = session
-        self._email = email
-        self._password = password
-        self._logged_in_at = 0.0
-        self._login_lock = asyncio.Lock()
         self._cards: dict[int, tuple[float, dict[str, Any]]] = {}
         self._brands: dict[int, str] = {}
         self._own_brands: tuple[float, set[str]] | None = None
-
-    async def login(self, force: bool = False) -> dict[str, Any] | None:
-        """Anmelden; nach zwei Stunden wird die Sitzung erneuert."""
-        async with self._login_lock:
-            age = time.monotonic() - self._logged_in_at
-            if self._logged_in_at and not force and age < LOGIN_MAX_AGE:
-                return None
-            status, body = await self._send(
-                "POST",
-                "/services/frontend-service/login",
-                json={"email": self._email, "password": self._password, "name": ""},
-            )
-            code = body.get("status") if isinstance(body, dict) else None
-            if status in (401, 403) or code == 401:
-                raise KnusprAuthError("Knuspr hat die Anmeldung abgelehnt.")
-            if status >= 400 or code != 200:
-                raise KnusprConnectionError("Die Anmeldung bei Knuspr ist fehlgeschlagen.")
-            self._logged_in_at = time.monotonic()
-            self._cards.clear()
-            return body.get("data") or {}
 
     async def _send(self, method: str, path: str, **kwargs: Any) -> tuple[int, Any]:
         try:
@@ -365,12 +340,8 @@ class ShopClient:
             raise KnusprConnectionError("Knuspr ist gerade nicht erreichbar.") from err
 
     async def request(self, method: str, path: str, **kwargs: Any) -> Any:
-        """Anfrage mit Anmeldung; bei abgelaufener Sitzung einmal neu anmelden."""
-        await self.login()
+        """Anfrage an den Shop."""
         status, body = await self._send(method, path, **kwargs)
-        if status in (401, 403):
-            await self.login(force=True)
-            status, body = await self._send(method, path, **kwargs)
         if status >= 400 or body is None:
             raise KnusprConnectionError(f"Knuspr meldet einen Fehler ({status}).")
         return body
@@ -492,19 +463,6 @@ class ShopClient:
         self._own_brands = (now, names)
         return names
 
-    async def delivery(self) -> dict[str, Any] | None:
-        """Nächste Lieferung samt Verfolgung oder None."""
-        orders = await self.request("GET", "/api/v3/orders/upcoming")
-        orders = [o for o in orders if o.get("id")] if isinstance(orders, list) else []
-        if not orders:
-            return None
-        order = min(orders, key=lambda o: (o.get("deliverySlot") or {}).get("since") or "9")
-        try:
-            tracking = await self.request("GET", f"/api/v2/orders/{int(order['id'])}/delivery-tracking")
-        except KnusprConnectionError:
-            tracking = {}  # Solange nichts unterwegs ist, gibt es keine Verfolgung.
-        return normalize_delivery(order, tracking if isinstance(tracking, dict) else {})
-
     async def shelf(
         self, kind: str, category: int | None = None, page: int = 0, size: int = 12,
         sort: str = "recommended", filters: list[str] | None = None,
@@ -527,29 +485,23 @@ class ShopClient:
         ads = {ad.get("productId") for ad in data.get("interactiveProductCardAds") or []}
         batch = data.get("productIds") or []
         ids = [pid for pid in batch if isinstance(pid, int) and pid not in ads]
-        card_type = kind if kind != "favorite" else "normal"
         return {
-            "products": await self.cards(ids, card_type),
+            "products": await self.cards(ids, kind),
             "next": page + 1 if len(batch) >= size else None,
         }
 
-    async def favourites(self) -> dict[str, Any]:
-        """Alle Favoriten."""
-        products: list[dict[str, Any]] = []
-        for page in range(MAX_FAVOURITE_PAGES):
-            result = await self.shelf("favorite", page=page, size=50)
-            products += result["products"]
-            if result["next"] is None:
-                break
-        unique = {product["id"]: {**product, "favourite": True} for product in products}
+    async def add_brands(self, products: list[dict[str, Any]]) -> None:
+        """Marke und Kennzeichen „Eigenmarke“ ergänzen."""
         try:
-            brands, own = await asyncio.gather(self.brands(list(unique)), self.own_brands())
+            brands, own = await asyncio.gather(
+                self.brands([product["id"] for product in products]), self.own_brands()
+            )
         except KnusprConnectionError as err:
-            _LOGGER.debug("Favoriten ohne Marken: %s", err)
-        else:
-            for pid, product in unique.items():
-                product["brand"], product["own"] = brands[pid], brands[pid] in own
-        return {"products": list(unique.values()), "total": len(unique)}
+            _LOGGER.debug("Produkte ohne Marken: %s", err)
+            return
+        for product in products:
+            product["brand"] = brands[product["id"]]
+            product["own"] = product["brand"] in own
 
     async def categories(self, parent: int | None = None) -> list[dict[str, Any]]:
         """Kategorien der obersten Ebene oder Unterkategorien."""
@@ -635,29 +587,6 @@ class ShopClient:
                 if isinstance(value, dict) and value.get("amount") is not None
             },
         }
-
-    async def cart(self) -> dict[str, Any]:
-        """Warenkorb über den Shop."""
-        return normalize_cart(await self.request("GET", "/services/frontend-service/v2/cart"))
-
-    async def add(self, product_id: int, quantity: int) -> None:
-        """Ersatzweg: Produkt samt laufendem Angebot in den Warenkorb legen."""
-        cards = await self.cards([product_id])
-        sale_id = cards[0]["sale_id"] if cards else None
-        await self.request(
-            "POST",
-            "/services/frontend-service/v2/cart",
-            json={
-                "actionId": sale_id, "productId": product_id, "quantity": quantity,
-                "recipeId": None, "source": "true:Shopping Lists",
-            },
-        )
-
-    async def remove(self, line_id: int) -> None:
-        """Ersatzweg: Zeile über den Shop entfernen."""
-        await self.request(
-            "DELETE", "/services/frontend-service/v2/cart", params={"orderFieldId": str(line_id)}
-        )
 
 
 def parse_rpc(content_type: str, text: str, request_id: int) -> dict[str, Any]:

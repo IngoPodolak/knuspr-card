@@ -2,40 +2,15 @@
   "config": {
     "step": {
       "user": {
-        "title": "Knuspr einrichten",
-        "menu_options": {
-          "reuse": "Anmeldung der Rohlík/Knuspr-Integration übernehmen",
-          "login": "E-Mail und Passwort eingeben"
-        }
-      },
-      "reuse": {
-        "title": "Anmeldung übernehmen",
-        "description": "E-Mail und Passwort deines Knuspr-Kontos werden aus der vorhandenen Rohlík/Knuspr-Integration in diese Integration kopiert. Sie bleiben in deinem Home Assistant und werden nur an Knuspr gesendet."
-      },
-      "login": {
-        "title": "Bei Knuspr anmelden",
-        "data": {
-          "email": "E-Mail",
-          "password": "Passwort"
-        }
+        "title": "Knuspr verbinden",
+        "description": "Am besten am Computer. Du meldest dich gleich auf der Seite von Knuspr an und kopierst danach eine Adresse hierher zurück. Dein Passwort sieht Home Assistant dabei nicht."
       },
       "reauth_confirm": {
-        "title": "Neu bei Knuspr anmelden",
-        "description": "Knuspr hat die gespeicherte Anmeldung abgelehnt.",
-        "data": {
-          "password": "Passwort"
-        }
-      },
-      "link": {
-        "title": "Kasse und Bestellungen verbinden",
-        "description": "Suche und Warenkorb sind bereit. Für Lieferzeit, Kasse, Bestellungen und Reklamationen verlangt Knuspr eine eigene Anmeldung im Browser.",
-        "menu_options": {
-          "connect": "Jetzt bei Knuspr anmelden",
-          "later": "Später"
-        }
+        "title": "Verbindung erneuern",
+        "description": "Die Verbindung zu Knuspr ist abgelaufen. Am besten am Computer. Du meldest dich gleich auf der Seite von Knuspr an und kopierst danach eine Adresse hierher zurück. Dein Passwort sieht Home Assistant dabei nicht."
       },
       "reconfigure": {
-        "title": "Kasse und Bestellungen verbinden",
+        "title": "Verbindung erneuern",
         "description": "Am besten am Computer. Du meldest dich gleich auf der Seite von Knuspr an und kopierst danach eine Adresse hierher zurück. Dein Passwort sieht Home Assistant dabei nicht."
       },
       "connect": {
@@ -47,13 +22,10 @@
       }
     },
     "error": {
-      "invalid_auth": "E-Mail oder Passwort stimmt nicht.",
-      "cannot_connect": "Knuspr ist gerade nicht erreichbar.",
       "invalid_answer": "Das ist nicht die vollständige Adresse dieser Anmeldung. Kopiere die ganze Adresszeile der nicht erreichbaren Seite.",
       "code_rejected": "Knuspr hat die Anmeldung nicht angenommen, vielleicht ist sie abgelaufen. Öffne die Anmeldeseite noch einmal über den neuen Link."
     },
     "abort": {
-      "already_configured": "Dieses Knuspr-Konto ist schon eingerichtet.",
       "single_instance_allowed": "Knuspr ist schon eingerichtet.",
       "reauth_successful": "Die Anmeldung wurde erneuert.",
       "reconfigure_successful": "Knuspr ist verbunden.",

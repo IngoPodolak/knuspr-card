@@ -1,5 +1,11 @@
 # Änderungen
 
+## 0.4.0
+
+- Anmeldung nur noch über die offizielle Freigabe von Knuspr. E-Mail und Passwort werden nicht mehr gebraucht und aus bestehenden Einträgen gelöscht, weil Knuspr diese Anmeldung für Programme sperrt
+- Favoriten, Warenkorb und Lieferung kommen über die offizielle Schnittstelle, das Sortiment weiter ohne Anmeldung aus dem Shop
+- Schritt und Stopps der Lieferung kommen aus der Integration HA-RohlikCZ, falls sie läuft
+
 ## 0.3.2
 
 - Menü in der Handyansicht deutlich sichtbar: feste Leiste mit allen Bereichen statt wischbarer Knöpfe

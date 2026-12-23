@@ -56,6 +56,7 @@ async def ws_call(
     try:
         result = await entry.runtime_data.run(msg["action"], dict(msg["data"]))
     except KnusprAuthError as err:
+        entry.async_start_reauth(hass)
         connection.send_error(msg["id"], "auth", str(err))
     except KnusprError as err:
         connection.send_error(msg["id"], "knuspr", str(err))
@@ -77,7 +78,7 @@ async def ws_status(
     result: dict[str, Any] = {"loaded": entry is not None}
     if entry is not None:
         shop = entry.runtime_data
-        for name, test in (("shop", shop.web.cart), ("mcp", shop.mcp.tools)):
+        for name, test in (("shop", shop.web.categories), ("mcp", shop.mcp.tools)):
             try:
                 value = await test()
                 result[name] = value if name == "mcp" else "ok"

@@ -38,25 +38,24 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: KnusprConfigEntry) -> bool:
-    """Bei Knuspr anmelden."""
-    email, password = entry.data[CONF_EMAIL], entry.data[CONF_PASSWORD]
-    web = ShopClient(
-        async_create_clientsession(hass, cookie_jar=aiohttp.CookieJar(quote_cookie=False)),
-        email,
-        password,
-    )
+    """Verbindung prüfen und Shop bereitstellen."""
+    if CONF_PASSWORD in entry.data:
+        # Bis 0.3 lag hier das Passwort. Es wird nicht mehr gebraucht.
+        hass.config_entries.async_update_entry(
+            entry, data={k: v for k, v in entry.data.items() if k not in (CONF_EMAIL, CONF_PASSWORD)}
+        )
+    token = TokenProvider(hass, entry)
     try:
-        await web.login()
+        await token()
     except KnusprAuthError as err:
         raise ConfigEntryAuthFailed(str(err)) from err
     except KnusprError as err:
         raise ConfigEntryNotReady(str(err)) from err
     # Eigene Sitzung, damit Shop-Cookies nie an die MCP-Schnittstelle gehen und umgekehrt.
-    mcp = McpClient(
-        async_create_clientsession(hass, cookie_jar=aiohttp.DummyCookieJar()),
-        TokenProvider(hass, entry),
+    entry.runtime_data = KnusprShop(
+        ShopClient(async_create_clientsession(hass, cookie_jar=aiohttp.CookieJar(quote_cookie=False))),
+        McpClient(async_create_clientsession(hass, cookie_jar=aiohttp.DummyCookieJar()), token),
     )
-    entry.runtime_data = KnusprShop(web, mcp)
     return True
 
 

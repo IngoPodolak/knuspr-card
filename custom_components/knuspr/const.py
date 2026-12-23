@@ -2,15 +2,11 @@
 from __future__ import annotations
 
 DOMAIN = "knuspr"
-VERSION = "0.3.2"
+VERSION = "0.4.0"
 
 BASE_URL = "https://www.knuspr.de"
 CDN_URL = "https://cdn.knuspr.de"
 MCP_URL = "https://mcp.knuspr.de/mcp"
-
-# Domain der Integration, deren Zugangsdaten auf Wunsch übernommen werden.
-ROHLIK_DOMAIN = "rohlikcz"
-ROHLIK_SITE = "de"
 
 CONF_ADMIN_ONLY = "admin_only"
 

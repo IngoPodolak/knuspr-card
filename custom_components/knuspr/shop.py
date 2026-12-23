@@ -3,18 +3,23 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import time
 from collections.abc import Awaitable, Callable
 from typing import Any
 
 import voluptuous as vol
 
 from .api import (
-    KnusprConnectionError, KnusprError, KnusprAuthError, McpClient, SHELF_TYPES, ShopClient,
-    normalize_cart, normalize_checkout, normalize_order, normalize_slots,
+    KnusprConnectionError, KnusprError, McpClient, SHELF_TYPES, ShopClient,
+    normalize_card, normalize_cart, normalize_checkout, normalize_delivery, normalize_order,
+    normalize_slots,
 )
 from .const import BASE_URL
 
 _LOGGER = logging.getLogger(__name__)
+
+FAVOURITES_TTL = 600
+DELIVERY_TTL = 45
 
 PID = vol.All(vol.Coerce(int), vol.Range(min=1))
 SORTS = vol.In(["recommended", "price-asc", "price-desc", "unit-price-asc"])
@@ -52,6 +57,10 @@ class KnusprShop:
         self.web = web
         self.mcp = mcp
         self._cart_lock = asyncio.Lock()
+        self._favourites: tuple[float, list[int]] | None = None
+        self._favourites_lock = asyncio.Lock()
+        self._next: tuple[float, dict[str, Any] | None] | None = None
+        self._next_lock = asyncio.Lock()
 
     async def run(self, name: str, data: dict[str, Any]) -> Any:
         """Aktion ausführen."""
@@ -67,6 +76,28 @@ class KnusprShop:
             raise KnusprError(f"Ungültige Angabe: {err}") from err
         return await handler(self, valid)
 
+    # --- Persönliches zum Sortiment ---
+
+    async def favourite_ids(self) -> list[int]:
+        """Nummern aller Favoriten."""
+        async with self._favourites_lock:
+            now = time.monotonic()
+            if self._favourites is None or now - self._favourites[0] > FAVOURITES_TTL:
+                body = await self.mcp.call("get_all_user_favorites")
+                rows = (body.get("data") if isinstance(body, dict) else body) or []
+                ids = [r["productId"] for r in rows if isinstance(r.get("productId"), int)]
+                self._favourites = (now, list(dict.fromkeys(ids)))
+            return self._favourites[1]
+
+    async def _marked(self, products: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        """Herz setzen. Der Shop kennt uns nicht, deshalb kommt es aus der Favoritenliste."""
+        try:
+            ids = set(await self.favourite_ids())
+        except KnusprError as err:
+            _LOGGER.debug("Favoriten nicht verfügbar: %s", err)
+            return products
+        return [{**product, "favourite": product["id"] in ids} for product in products]
+
     # --- Stöbern ---
 
     @action("search", {
@@ -76,9 +107,10 @@ class KnusprShop:
         vol.Optional("filters", default=list): FILTERS,
     })
     async def _search(self, data: dict[str, Any]) -> Any:
-        return await self.web.search(
+        result = await self.web.search(
             data["query"], data["offset"], sort=data["sort"], filters=data["filters"]
         )
+        return {**result, "products": await self._marked(result["products"])}
 
     @action("filters", {
         vol.Exclusive("query", "source"): vol.All(str, vol.Strip, vol.Length(min=1, max=100)),
@@ -93,7 +125,20 @@ class KnusprShop:
 
     @action("delivery")
     async def _delivery(self, data: dict[str, Any]) -> Any:
-        return await self.web.delivery()
+        async with self._next_lock:
+            now = time.monotonic()
+            if self._next is None or now - self._next[0] > DELIVERY_TTL:
+                body = await self.mcp.call("fetch_orders", {"limit": 5, "order_type": "upcoming"})
+                orders = [o for o in body.get("orders") or [] if o.get("id")]
+                order = min(
+                    orders, default=None,
+                    key=lambda o: (o.get("deliverySlot") or {}).get("timeRange") or "9",
+                )
+                self._next = (
+                    now,
+                    normalize_delivery(order, body.get("deliveryAnnouncements") or []) if order else None,
+                )
+            return self._next[1]
 
     @action("shelf", {
         vol.Required("kind"): str,
@@ -104,14 +149,32 @@ class KnusprShop:
         vol.Optional("filters", default=list): FILTERS,
     })
     async def _shelf(self, data: dict[str, Any]) -> Any:
-        return await self.web.shelf(
-            data["kind"], data.get("category"), data["page"], data["size"], data["sort"],
-            data["filters"],
+        page, size = data["page"], data["size"]
+        if data["kind"] == "favorite":
+            ids = await self.favourite_ids()
+            cards = await self.web.cards(ids[page * size : (page + 1) * size])
+            return {
+                "products": [{**card, "favourite": True} for card in cards],
+                "next": page + 1 if len(ids) > (page + 1) * size else None,
+            }
+        if data["kind"] == "favorite-sales":
+            body = await self.mcp.call(
+                "get_discounted_items",
+                {"sale_type": "favorite-sales", "limit": size, "page": page, "sort": data["sort"]},
+            )
+            cards = [normalize_card(raw) for raw in body.get("products") or []]
+            return {"products": cards, "next": page + 1 if len(cards) >= size else None}
+        result = await self.web.shelf(
+            data["kind"], data.get("category"), page, size, data["sort"], data["filters"]
         )
+        return {**result, "products": await self._marked(result["products"])}
 
     @action("favourites")
     async def _favourites(self, data: dict[str, Any]) -> Any:
-        return await self.web.favourites()
+        cards = await self.web.cards(await self.favourite_ids())
+        products = [{**card, "favourite": True} for card in cards if not card["archived"]]
+        await self.web.add_brands(products)
+        return {"products": products, "total": len(products)}
 
     @action("categories", {vol.Optional("parent"): PID})
     async def _categories(self, data: dict[str, Any]) -> Any:
@@ -119,7 +182,7 @@ class KnusprShop:
 
     @action("product", {vol.Required("product_id"): PID})
     async def _product(self, data: dict[str, Any]) -> Any:
-        return await self.web.product(data["product_id"])
+        return (await self._marked([await self.web.product(data["product_id"])]))[0]
 
     @action("cards", {vol.Required("product_ids"): vol.All([PID], vol.Length(min=1, max=100))})
     async def _cards(self, data: dict[str, Any]) -> Any:
@@ -129,7 +192,7 @@ class KnusprShop:
 
     async def cart(self) -> dict[str, Any]:
         """Warenkorb mit Streich- und Grundpreisen aus den Produktkarten."""
-        cart = await self.web.cart()
+        cart = normalize_cart(await self.mcp.call("get_cart"))
         if cart["items"]:
             try:
                 cards = {c["id"]: c for c in await self.web.cards([i["id"] for i in cart["items"]])}
@@ -159,36 +222,15 @@ class KnusprShop:
     async def _set_quantity(self, data: dict[str, Any]) -> Any:
         product_id, wanted = data["product_id"], data["quantity"]
         async with self._cart_lock:
-            current = await self.web.cart()
-            line = next((i for i in current["items"] if i["id"] == product_id), None)
-            have = line["quantity"] if line else 0
-            if wanted != have:
-                try:
-                    if line:
-                        await self.mcp.call(
-                            "update_cart_item", {"product_id": product_id, "quantity": wanted}
-                        )
-                    else:
-                        await self.mcp.call(
-                            "add_items_to_cart",
-                            {"items": [{"productId": product_id, "quantity": wanted}]},
-                        )
-                except (KnusprConnectionError, KnusprAuthError) as err:
-                    _LOGGER.debug("Warenkorb über den Shop statt über MCP: %s", err)
-                    await self._set_quantity_web(product_id, wanted)
+            current = normalize_cart(await self.mcp.call("get_cart"))
+            have = next((i["quantity"] for i in current["items"] if i["id"] == product_id), 0)
+            if have and wanted != have:
+                await self.mcp.call("update_cart_item", {"product_id": product_id, "quantity": wanted})
+            elif wanted and not have:
+                await self.mcp.call(
+                    "add_items_to_cart", {"items": [{"productId": product_id, "quantity": wanted}]}
+                )
             return await self.cart()
-
-    async def _set_quantity_web(self, product_id: int, wanted: int) -> None:
-        # Neu lesen: Der erste Versuch kann trotz Fehlermeldung gewirkt haben.
-        current = await self.web.cart()
-        line = next((i for i in current["items"] if i["id"] == product_id), None)
-        have = line["quantity"] if line else 0
-        if wanted > have:
-            await self.web.add(product_id, wanted - have)
-        elif wanted < have and line:
-            await self.web.remove(line["line_id"])
-            if wanted:
-                await self.web.add(product_id, wanted)
 
     @action("clear_cart")
     async def _clear_cart(self, data: dict[str, Any]) -> Any:

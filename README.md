@@ -33,7 +33,7 @@ Bei [Knuspr](https://www.knuspr.de) einkaufen, ohne das Dashboard zu verlassen: 
 1. **Einstellungen → Marketplace**: dieses Repository als eigenes Repository vom Typ *Integration* hinzufügen und herunterladen.
 2. Home Assistant neu starten.
 3. **Einstellungen → Geräte & Dienste → Integration hinzufügen → Knuspr Shop**.
-4. Für Lieferzeit, Kasse und Bestellungen auf **Jetzt bei Knuspr anmelden** klicken und den Schritten folgen. Das geht auch später über **Neu konfigurieren**.
+4. Bei Knuspr anmelden, den Zugriff erlauben und den Schritten folgen. Ein Passwort speichert die Integration nicht. Läuft die Verbindung ab, lässt sie sich über **Neu konfigurieren** erneuern.
 5. Im Dashboard die Karte **Knuspr Shop** hinzufügen. Eine Ressource muss nicht eingetragen werden.
 
 ## Karte
@@ -71,4 +71,4 @@ Mögliche `kind`: `normal` (mit `category`), `favorite`, `sales`, `week-sales`, 
 
 ## Technik
 
-Shop-Daten kommen aus der Web-Schnittstelle von knuspr.de, Kasse, Bestellungen und Reklamationen aus der offiziellen [MCP-Schnittstelle](https://www.knuspr.de/mcp-docs). Die Web-Schnittstelle ist nicht dokumentiert und kann sich jederzeit ändern. Danke an [HA-RohlikCZ](https://github.com/dvejsada/HA-RohlikCZ) und [rohlik-mcp](https://github.com/tomaspavlin/rohlik-mcp) für die Vorarbeit.
+Das Sortiment kommt ohne Anmeldung aus der Web-Schnittstelle von knuspr.de. Alles Persönliche (Favoriten, Warenkorb, Kasse, Bestellungen, Reklamationen) läuft über die offizielle [MCP-Schnittstelle](https://www.knuspr.de/mcp-docs). Die Web-Schnittstelle ist nicht dokumentiert und kann sich jederzeit ändern. Danke an [HA-RohlikCZ](https://github.com/dvejsada/HA-RohlikCZ) und [rohlik-mcp](https://github.com/tomaspavlin/rohlik-mcp) für die Vorarbeit.

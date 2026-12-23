@@ -7,14 +7,12 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.knuspr.api import (
-    KnusprAuthError, KnusprConnectionError, KnusprError, McpClient, ShopClient,
+    KnusprAuthError, KnusprError, McpClient, ShopClient,
     image_url, normalize_card, normalize_delivery, sort_cards, normalize_checkout, normalize_order, normalize_slots, parse_rpc,
 )
-from custom_components.knuspr.const import BASE_URL, DOMAIN, MCP_URL
+from custom_components.knuspr.const import DOMAIN, MCP_URL
 from custom_components.knuspr.shop import KnusprShop
 
-LOGIN = f"{BASE_URL}/services/frontend-service/login"
-CART = f"{BASE_URL}/services/frontend-service/v2/cart"
 CREDS = {"email": "test@example.com", "password": "geheim"}
 
 
@@ -84,40 +82,65 @@ def test_parse_rpc_sse():
 
 
 def make_shop(session):
-    return KnusprShop(ShopClient(session, **CREDS), McpClient(session, AsyncMock(return_value="t")))
+    return KnusprShop(ShopClient(session), McpClient(session, AsyncMock(return_value="t")))
 
 
-async def test_relogin_after_401(hass, aioclient_mock):
-    aioclient_mock.post(LOGIN, json={"status": 200, "data": {"user": {"id": 1}}})
-    aioclient_mock.get(CART, status=401)
-    client = ShopClient(async_get_clientsession(hass), **CREDS)
-    with pytest.raises(KnusprConnectionError):
-        await client.cart()
-    assert [c[0] for c in aioclient_mock.mock_calls] == ["POST", "GET", "POST", "GET"]
+def answers(**tools):
+    """Antworten der offiziellen Schnittstelle; Listen werden der Reihe nach geliefert."""
+    async def call(tool, arguments=None):
+        value = tools[tool]
+        return value.pop(0) if isinstance(value, list) else value
+    return AsyncMock(side_effect=call)
 
 
-async def test_login_rejected(hass, aioclient_mock):
-    aioclient_mock.post(LOGIN, json={"status": 401})
-    with pytest.raises(KnusprAuthError):
-        await ShopClient(async_get_clientsession(hass), **CREDS).login()
-
-
-async def test_quantity_uses_official_interface_and_fallback(hass, aioclient_mock):
+async def test_quantity(hass, aioclient_mock):
     shop = make_shop(async_get_clientsession(hass))
     shop.web.cards = AsyncMock(return_value=[normalize_card(card(sale=0.89))])
-    from custom_components.knuspr.api import normalize_cart
-    shop.web.cart = AsyncMock(side_effect=[normalize_cart(cart(2)), normalize_cart(cart(3))])
-    shop.mcp.call = AsyncMock()
+    shop.mcp.call = answers(get_cart=[cart(2), cart(3)], update_cart_item={})
     result = await shop.run("set_quantity", {"product_id": 1, "quantity": 3})
-    shop.mcp.call.assert_awaited_once_with("update_cart_item", {"product_id": 1, "quantity": 3})
+    shop.mcp.call.assert_any_await("update_cart_item", {"product_id": 1, "quantity": 3})
     assert result["items"][0]["original_price"] == 3.75 and result["savings"] == 1.08
+    shop.mcp.call = answers(get_cart=[cart(), cart(1)], add_items_to_cart={})
+    await shop.run("set_quantity", {"product_id": 1, "quantity": 1})
+    shop.mcp.call.assert_any_await("add_items_to_cart", {"items": [{"productId": 1, "quantity": 1}]})
 
-    # Schnittstelle fällt aus, hat aber schon gewirkt: Es darf nichts doppelt hinzukommen.
-    shop.web.cart = AsyncMock(side_effect=[normalize_cart(cart(2)), normalize_cart(cart(3)), normalize_cart(cart(3))])
-    shop.mcp.call = AsyncMock(side_effect=KnusprConnectionError("x"))
-    shop.web.add = AsyncMock()
-    await shop.run("set_quantity", {"product_id": 1, "quantity": 3})
-    shop.web.add.assert_not_awaited()
+
+async def test_favourites_and_hearts(hass, aioclient_mock):
+    shop = make_shop(async_get_clientsession(hass))
+    shop.mcp.call = answers(get_all_user_favorites={"data": [{"productId": 1}, {"productId": 2}]},
+                            get_discounted_items={"products": [card(1, 0.89)]})
+    gone = {**card(2), "archived": True}
+    shop.web.cards = AsyncMock(return_value=[normalize_card(card(1)), normalize_card(gone)])
+    shop.web.brands = AsyncMock(return_value={1: "Miil"})
+    shop.web.own_brands = AsyncMock(return_value={"Miil"})
+    result = await shop.run("favourites", {})
+    assert [(p["id"], p["brand"], p["own"]) for p in result["products"]] == [(1, "Miil", True)]
+    shop.web.shelf = AsyncMock(return_value={"products": [{"id": 2}, {"id": 3}], "next": None})
+    hearts = await shop.run("shelf", {"kind": "sales"})
+    assert [p["favourite"] for p in hearts["products"]] == [True, False]
+    assert (await shop.run("shelf", {"kind": "favorite-sales"}))["products"][0]["price"] == 0.89
+    assert sum(c.args[0] == "get_all_user_favorites" for c in shop.mcp.call.await_args_list) == 1
+
+
+async def test_browsing_works_without_connection(hass, aioclient_mock):
+    shop = make_shop(async_get_clientsession(hass))
+    shop.mcp.call = AsyncMock(side_effect=KnusprAuthError("x"))
+    shop.web.search = AsyncMock(return_value={"products": [{"id": 2}], "next": None})
+    assert (await shop.run("search", {"query": "x"}))["products"] == [{"id": 2}]
+
+
+async def test_delivery(hass, aioclient_mock):
+    shop = make_shop(async_get_clientsession(hass))
+    order = {"id": 5, "itemsCount": 12, "totalPrice": 42.9, "address": "Musterweg 1", "deliverySlot": {"timeRange": "2030-01-01 15:00-16:00"}}
+    news = [{"content": "Dein Einkauf kommt in <span>40</span> Minuten, um ca. <span>15:20</span> Uhr, bei dir an."}]
+    shop.mcp.call = answers(fetch_orders={"orders": [order], "deliveryAnnouncements": news})
+    result = await shop.run("delivery", {})
+    assert (result["since"], result["eta"], result["status"]) == ("2030-01-01T15:00:00+01:00", "2030-01-01T15:20:00+01:00", "IN_QUEUE")
+    assert "Musterweg" not in json.dumps(result) and (result["count"], result["total"]) == (12, 42.9)
+    assert normalize_delivery(order, [])["status"] is None
+    shop._next = None
+    shop.mcp.call = answers(fetch_orders={"orders": []})
+    assert await shop.run("delivery", {}) is None
 
 
 async def test_protected_actions_need_confirmation(hass, aioclient_mock):
@@ -182,20 +205,16 @@ async def setup_deps(hass):
     assert await async_setup_component(hass, "websocket_api", {})
 
 
-async def test_flow_reuse_and_websocket(hass, frontend, aioclient_mock, hass_ws_client, hass_read_only_access_token):
+TOKEN = {"client_id": "abc", "client_secret": "s",
+         "token": {"access_token": "a0", "refresh_token": "r0", "expires_in": 300, "expires_at": 9999999999}}
+
+
+async def test_websocket_rights_and_old_password(hass, frontend, aioclient_mock, hass_ws_client, hass_read_only_access_token):
     await setup_deps(hass)
-    aioclient_mock.post(LOGIN, json={"status": 200, "data": {"user": {"id": 1}}})
-    MockConfigEntry(domain="rohlikcz", data={**CREDS, "site": "de"}).add_to_hass(hass)
-    flow = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
-    assert flow["type"] == "menu"
-    flow = await hass.config_entries.flow.async_configure(flow["flow_id"], {"next_step_id": "reuse"})
-    assert flow["type"] == "form"  # erst nach Bestätigung wird kopiert
-    flow = await hass.config_entries.flow.async_configure(flow["flow_id"], {})
-    assert flow["type"] == "menu" and flow["step_id"] == "link"
-    flow = await hass.config_entries.flow.async_configure(flow["flow_id"], {"next_step_id": "later"})
-    assert flow["type"] == "create_entry"
-    await hass.async_block_till_done()
-    entry = hass.config_entries.async_entries(DOMAIN)[0]
+    entry = MockConfigEntry(domain=DOMAIN, data={**CREDS, **TOKEN})
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    assert "password" not in entry.data and "email" not in entry.data
     entry.runtime_data.run = AsyncMock(return_value={"ok": True})
 
     client = await hass_ws_client(hass)
@@ -206,23 +225,11 @@ async def test_flow_reuse_and_websocket(hass, frontend, aioclient_mock, hass_ws_
     await guest.send_json_auto_id({"type": "knuspr/call", "action": "cancel_order", "data": {"order_id": 1, "confirm": True}})
     assert (await guest.receive_json())["error"]["code"] == "unauthorized"
 
-
-async def test_flow_manual_wrong_password(hass, frontend, aioclient_mock):
-    await setup_deps(hass)
-    aioclient_mock.post(LOGIN, json={"status": 401})
-    flow = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
-    assert flow["step_id"] == "login"
-    flow = await hass.config_entries.flow.async_configure(flow["flow_id"], CREDS)
-    assert flow["errors"] == {"base": "invalid_auth"}
-
-
-async def test_fallback_add_keeps_sale(hass, aioclient_mock):
-    aioclient_mock.post(LOGIN, json={"status": 200, "data": {}})
-    aioclient_mock.post(CART, json={"status": 200})
-    client = ShopClient(async_get_clientsession(hass), **CREDS)
-    client.cards = AsyncMock(return_value=[{"id": 1, "sale_id": 555}])
-    await client.add(1, 2)
-    assert aioclient_mock.mock_calls[-1][2]["actionId"] == 555
+    entry.runtime_data.run = AsyncMock(side_effect=KnusprAuthError("x"))
+    await client.send_json_auto_id({"type": "knuspr/call", "action": "cart"})
+    assert (await client.receive_json())["error"]["code"] == "auth"
+    await hass.async_block_till_done()
+    assert any(entry.async_get_active_flows(hass, {"reauth"}))
 
 
 async def test_mcp_renews_token_once(hass, aioclient_mock):
@@ -233,22 +240,22 @@ async def test_mcp_renews_token_once(hass, aioclient_mock):
     assert sum(1 for call in token.await_args_list if call.kwargs.get("force")) == 1
 
 
-async def test_connect_and_refresh(hass, frontend, aioclient_mock):
+@pytest.mark.parametrize("source", ["user", "reconfigure", "reauth"])
+async def test_connect_and_refresh(hass, frontend, aioclient_mock, source):
     from custom_components.knuspr.const import REGISTER_URL, TOKEN_URL
     from yarl import URL
 
     await setup_deps(hass)
-    hass.config.components.add("my")
-    aioclient_mock.post(LOGIN, json={"status": 200, "data": {"user": {"id": 1}}})
     aioclient_mock.post(REGISTER_URL, status=201, json={"client_id": "abc", "client_secret": "s"})
     aioclient_mock.post(TOKEN_URL, json={"access_token": "a1", "refresh_token": "r1", "expires_in": 300})
-    entry = MockConfigEntry(domain=DOMAIN, data=CREDS, unique_id="1")
-    entry.add_to_hass(hass)
-    assert await hass.config_entries.async_setup(entry.entry_id)
-    with pytest.raises(KnusprAuthError, match="Neu konfigurieren"):
-        await entry.runtime_data.mcp.call("get_checkout")
-
-    flow = await entry.start_reconfigure_flow(hass)
+    if source == "user":
+        flow = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
+    else:
+        entry = MockConfigEntry(domain=DOMAIN, data=CREDS)  # alter Eintrag ohne Freigabe
+        entry.add_to_hass(hass)
+        assert not await hass.config_entries.async_setup(entry.entry_id)
+        flow = (await entry.start_reconfigure_flow(hass) if source == "reconfigure"
+                else hass.config_entries.flow.async_progress()[0])
     flow = await hass.config_entries.flow.async_configure(flow["flow_id"], {})
     assert flow["type"] == "form" and flow["step_id"] == "connect"
     query = URL(flow["description_placeholders"]["url"]).query
@@ -262,9 +269,10 @@ async def test_connect_and_refresh(hass, frontend, aioclient_mock):
     sent = aioclient_mock.mock_calls[-1][2] if "code" in (aioclient_mock.mock_calls[-1][2] or {}) else next(
         c[2] for c in aioclient_mock.mock_calls if isinstance(c[2], dict) and c[2].get("code"))
     assert sent["redirect_uri"] == query["redirect_uri"] and sent["code_verifier"]
-    assert flow["reason"] == "reconfigure_successful"
+    assert flow["type"] == "create_entry" if source == "user" else flow["reason"] == f"{source}_successful"
     await hass.async_block_till_done()
-    assert entry.data["email"] == CREDS["email"] and entry.data["token"]["access_token"] == "a1"
+    entry = hass.config_entries.async_entries(DOMAIN)[0]
+    assert set(entry.data) == {"client_id", "client_secret", "token"} and entry.data["token"]["access_token"] == "a1"
 
     aioclient_mock.clear_requests()
     aioclient_mock.post(TOKEN_URL, json={"access_token": "a2", "expires_in": 300})
@@ -272,20 +280,6 @@ async def test_connect_and_refresh(hass, frontend, aioclient_mock):
     assert await provider() == "a1"
     assert await provider(force=True) == "a2"
     assert entry.data["token"]["refresh_token"] == "r1"
-
-
-def test_delivery_without_personal_data():
-    order = {"id": 5, "itemsTotalQuantity": 12, "deliverySlot": {"since": "2030-01-01T15:00:00+01:00", "till": "2030-01-01T16:00:00+01:00"},
-             "priceComposition": {"total": {"amount": 42.9}}}
-    tracking = {"courier": {"displayName": "Toni"}, "destination": {"latitude": 1.5, "longitude": 2.5},
-                "progress": {"deliveryStatus": "IN_QUEUE", "estimatedArrival": "2030-01-01T13:40:00Z", "stopsBefore": 6}}
-    result = normalize_delivery(order, tracking)
-    assert result["eta"] == "2030-01-01T15:00:00+01:00"  # nicht vor Beginn des Fensters
-    assert (result["stops"], result["count"], result["total"]) == (6, 12, 42.9)
-    assert "Toni" not in json.dumps(result) and "1.5" not in json.dumps(result)
-    tracking["progress"]["deliveryStatus"] = "ON_THE_WAY"
-    assert normalize_delivery(order, tracking)["eta"] == "2030-01-01T13:40:00+00:00"
-    assert normalize_delivery(order, {})["eta"] is None
 
 
 def test_sort_keeps_units_apart():
@@ -296,7 +290,7 @@ def test_sort_keeps_units_apart():
 
 
 async def test_search_sorts_and_filters(hass, aioclient_mock):
-    client = ShopClient(async_get_clientsession(hass), **CREDS)
+    client = ShopClient(async_get_clientsession(hass))
     client.request = AsyncMock(return_value={"data": {"productIds": [1, 2, 3], "totalHits": 3}})
     client.cards = AsyncMock(return_value=[{"id": i, "price": p, "unit": "kg", "unit_price": 1} for i, p in [(1, 3), (2, 1), (3, 2)]])
     result = await client.search("milch", 1, 1, "price-asc", ["marke:miil"])
@@ -305,8 +299,7 @@ async def test_search_sorts_and_filters(hass, aioclient_mock):
 
 
 async def test_favourites_know_own_brands(hass, aioclient_mock):
-    client = ShopClient(async_get_clientsession(hass), **CREDS)
-    client.shelf = AsyncMock(return_value={"products": [{"id": 1}, {"id": 2}], "next": None})
+    client = ShopClient(async_get_clientsession(hass))
 
     async def request(method, path, **kwargs):
         if path.startswith("/api/v1/products?"):
@@ -317,8 +310,9 @@ async def test_favourites_know_own_brands(hass, aioclient_mock):
                                  {"tag": "marke", "options": [{"key": "marke", "value": "miil", "title": "Miil"}]}]}
 
     client.request = request
-    result = await client.favourites()
-    assert [(p["brand"], p["own"]) for p in result["products"]] == [("Miil", True), ("Zewa", False)]
+    products = [{"id": 1}, {"id": 2}]
+    await client.add_brands(products)
+    assert [(p["brand"], p["own"]) for p in products] == [("Miil", True), ("Zewa", False)]
 
 
 async def test_bad_filter_rejected(hass, aioclient_mock):

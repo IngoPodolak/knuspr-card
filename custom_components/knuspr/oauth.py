@@ -22,8 +22,8 @@ from .const import (
 _LOGGER = logging.getLogger(__name__)
 
 NOT_CONNECTED = (
-    "Für Kasse, Lieferzeit und Bestellungen fehlt die Knuspr-Verbindung. Öffne Einstellungen → "
-    "Geräte & Dienste → Knuspr Shop und wähle im Menü des Eintrags „Neu konfigurieren“."
+    "Die Verbindung zu Knuspr fehlt oder ist abgelaufen. Öffne Einstellungen → Geräte & Dienste → "
+    "Knuspr Shop und wähle im Menü des Eintrags „Neu konfigurieren“."
 )
 
 
