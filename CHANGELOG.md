@@ -1,5 +1,10 @@
 # Änderungen
 
+## 0.6.1
+
+- Kompakte Kachel in denselben Maßen wie Bubble Card (50 px hoch, Symbol 38 px, gleiche Schriftgrößen)
+- Hintergrund, Rundung und Unschärfe der Kachel kommen aus dem Design des Dashboards
+
 ## 0.6.0
 
 - „Zuletzt gekauft am …“ mit Anzahl der Käufe an jedem Artikel, in der Produktansicht mit den einzelnen Käufen und Preisen
