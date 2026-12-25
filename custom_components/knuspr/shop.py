@@ -97,13 +97,58 @@ class KnusprShop:
             return self._favourites[1]
 
     async def _marked(self, products: list[dict[str, Any]]) -> list[dict[str, Any]]:
-        """Herz setzen. Der Shop kennt uns nicht, deshalb kommt es aus der Favoritenliste."""
+        """Herz und letzten Kauf ergänzen. Der Shop kennt uns nicht, wir aber schon."""
+        await self.book.load()
+        bought = self.book.purchases()
         try:
-            ids = set(await self.favourite_ids())
+            ids: set[int] | None = set(await self.favourite_ids())
         except KnusprError as err:
             _LOGGER.debug("Favoriten nicht verfügbar: %s", err)
-            return products
-        return [{**product, "favourite": product["id"] in ids} for product in products]
+            ids = None
+        marked = []
+        for product in products:
+            product = {**product}
+            if ids is not None:
+                product["favourite"] = product["id"] in ids
+            if entry := bought.get(product["id"]):
+                product["bought"] = {"last": entry["last"], "times": len(entry["history"])}
+            marked.append(product)
+        return marked
+
+    @action("purchases")
+    async def _purchases(self, data: dict[str, Any]) -> Any:
+        """Alle je gekauften Artikel, zuletzt gekaufte zuerst."""
+        await self.book.refresh()
+        bought = self.book.purchases()
+        cards = {card["id"]: card for card in await self.web.cards(list(bought))}
+        products = []
+        for pid, entry in bought.items():
+            card = cards.get(pid)
+            if card is None:
+                latest = entry["history"][0]
+                price = round(latest["spent"] / latest["units"], 2) if latest["units"] else latest["spent"]
+                card = {
+                    "id": pid, "name": entry["name"], "amount": "", "unit": "", "price": price,
+                    "original_price": None, "unit_price": None, "image": None, "flag": None,
+                    "badges": [], "max": None, "page": False,
+                }
+            gone = pid not in cards or card["archived"]
+            products.append(
+                {
+                    **card,
+                    "gone": gone,
+                    "in_stock": not gone and card["in_stock"],
+                    "terms": self.book.category_text(pid),
+                }
+            )
+        await self.web.add_brands([product for product in products if not product["gone"]])
+        products = await self._marked(products)
+        return {
+            "products": products,
+            "total": len(products),
+            "loading": self.book.loading and not products,
+            "error": self.book.error,
+        }
 
     # --- Stöbern ---
 
@@ -198,7 +243,7 @@ class KnusprShop:
             ids = await self.favourite_ids()
             cards = await self.web.cards(ids[page * size : (page + 1) * size])
             return {
-                "products": [{**card, "favourite": True} for card in cards],
+                "products": await self._marked(cards),
                 "next": page + 1 if len(ids) > (page + 1) * size else None,
             }
         if data["kind"] == "favorite-sales":
@@ -207,7 +252,7 @@ class KnusprShop:
                 {"sale_type": "favorite-sales", "limit": size, "page": page, "sort": data["sort"]},
             )
             cards = [normalize_card(raw) for raw in body.get("products") or []]
-            return {"products": cards, "next": page + 1 if len(cards) >= size else None}
+            return {"products": await self._marked(cards), "next": page + 1 if len(cards) >= size else None}
         result = await self.web.shelf(
             data["kind"], data.get("category"), page, size, data["sort"], data["filters"]
         )
@@ -216,7 +261,7 @@ class KnusprShop:
     @action("favourites")
     async def _favourites(self, data: dict[str, Any]) -> Any:
         cards = await self.web.cards(await self.favourite_ids())
-        products = [{**card, "favourite": True} for card in cards if not card["archived"]]
+        products = await self._marked([card for card in cards if not card["archived"]])
         await self.web.add_brands(products)
         return {"products": products, "total": len(products)}
 
@@ -226,7 +271,10 @@ class KnusprShop:
 
     @action("product", {vol.Required("product_id"): PID})
     async def _product(self, data: dict[str, Any]) -> Any:
-        return (await self._marked([await self.web.product(data["product_id"])]))[0]
+        product = (await self._marked([await self.web.product(data["product_id"])]))[0]
+        if entry := self.book.purchases().get(product["id"]):
+            product["bought"]["history"] = entry["history"][:50]
+        return product
 
     @action("cards", {vol.Required("product_ids"): vol.All([PID], vol.Length(min=1, max=100))})
     async def _cards(self, data: dict[str, Any]) -> Any:

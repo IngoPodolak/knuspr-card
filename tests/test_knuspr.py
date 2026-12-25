@@ -188,6 +188,8 @@ async def test_spending(hass, hass_storage, freezer):
             return {"name": "Toni", "email": "x@example.com", "xtra": {"active": True, "active_until": "02.04.2030", "remaining_days": 18, "limits": {"orders_without_min_remaining": 3, "free_express_remaining": 0}}, "credits": {"totalCreditsAmount": 0}}
         if tool == "get_user_reusable_bags_info":
             return {"current": 6, "max": 50}
+        if tool == "get_all_user_favorites":
+            return {"data": [{"productId": 1}]}
         calls.append(args)
         assert args["date_from"] != args["date_to"]
         found = [o for o in orders if args["date_from"] <= o["orderTime"][:10] < args["date_to"]]
@@ -217,6 +219,18 @@ async def test_spending(hass, hass_storage, freezer):
     assert values["no_limit"]["state"] == 3 and values["bags_amount"]["attributes"]["Max Bags"] == 50
     assert not any(word in json.dumps([result, hass_storage]) for word in ("Musterweg", "Toni", "example.com"))
 
+    # Gekaufte Artikel, auch solche, die es im Shop nicht mehr gibt.
+    shop.web.cards = AsyncMock(return_value=[normalize_card(card(1)), normalize_card({**card(2), "archived": True})])
+    shop.web.brands = AsyncMock(return_value={1: "Miil"})
+    shop.web.own_brands = AsyncMock(return_value=set())
+    past = (await shop.run("purchases", {}))["products"]
+    assert [(p["id"], p["bought"]["last"], p["bought"]["times"], p["gone"]) for p in past] == [
+        (1, "2030-03-10", 2, False), (2, "2030-01-05", 1, True), (3, "2029-12-31", 1, True), (4, "2028-05-01", 1, True)]
+    assert past[0]["terms"] == "Obst Beeren" and past[2]["price"] == 6 and past[2]["page"] is False
+    shop.web.product = AsyncMock(return_value={"id": 1})
+    detail = await shop.run("product", {"product_id": 1})
+    assert detail["bought"]["history"] == [{"date": "2030-03-10", "units": 2, "spent": 12}, {"date": "2029-12-31", "units": 2, "spent": 12}]
+
     # Nach einem Neustart wird nur noch Neues gelesen.
     calls.clear()
     orders.insert(0, history("2030-03-14", 1, 5.5))
@@ -224,6 +238,7 @@ async def test_spending(hass, hass_storage, freezer):
     await shop.book.refresh(wait=True)
     assert calls[0]["date_from"] == "2030-02-17"
     assert shop.book.summary()["monthly_spent"]["state"] == 15.5
+    assert shop.book.purchases()[1]["last"] == "2030-03-14"
 
 
 async def test_protected_actions_need_confirmation(hass, aioclient_mock):

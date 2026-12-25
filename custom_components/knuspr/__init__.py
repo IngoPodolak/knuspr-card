@@ -1,6 +1,7 @@
 """Knuspr-Einkauf für Home Assistant."""
 from __future__ import annotations
 
+from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -14,6 +15,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryNotReady
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.aiohttp_client import async_create_clientsession
+from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.storage import Store
 from homeassistant.helpers.typing import ConfigType
 
@@ -72,6 +74,13 @@ async def async_setup_entry(hass: HomeAssistant, entry: KnusprConfigEntry) -> bo
         lambda work: entry.async_create_background_task(hass, work, "knuspr-orders"),
     )
     entry.runtime_data = KnusprShop(web, mcp, book)
+    # Die Bestellungen aktuell halten, damit „Zuletzt gekauft“ überall stimmt.
+    await book.refresh()
+
+    async def refresh(_now: datetime) -> None:
+        await book.refresh()
+
+    entry.async_on_unload(async_track_time_interval(hass, refresh, timedelta(hours=1)))
     return True
 
 

@@ -57,12 +57,15 @@ class OrderBook:
         self._task: asyncio.Task[None] | None = None
         self._synced: float | None = None
         self.error: str | None = None
+        self._revision = object()  # Wechselt, sobald sich Bestellungen ändern.
+        self._bought: tuple[object, dict[int, dict[str, Any]]] | None = None
 
     async def load(self) -> None:
         """Gespeicherten Stand lesen."""
         if self._data is None:
             stored = await self._store.async_load() if self._store else None
             if self._data is None:
+                self._revision = object()
                 self._data = stored or {"orders": {}, "categories": {}, "complete": False}
 
     @property
@@ -125,6 +128,7 @@ class OrderBook:
             fresh = page.keys() - seen
             seen |= fresh
             orders.update(page)
+            self._revision = object()
             await self._save()
             # Der Endtag zählt bei Knuspr nicht mit. Deshalb einen Tag überlappen, damit an der
             # Seitengrenze keine zweite Bestellung desselben Tages fehlt.
@@ -174,6 +178,22 @@ class OrderBook:
             # Nicht mehr geführte Produkte bleiben leer und werden nicht ständig neu gefragt.
             known.update({str(pid): found.get(pid, {}) for pid in chunk})
             await self._save()
+
+    def purchases(self) -> dict[int, dict[str, Any]]:
+        """Je Artikel: Name, letzter Kauf, Häufigkeit und einzelne Käufe, neueste zuerst."""
+        orders = (self._data or {}).get("orders") or {}
+        if self._bought is None or self._bought[0] is not self._revision:
+            found: dict[int, dict[str, Any]] = {}
+            for order in sorted(orders.values(), key=lambda order: order["time"], reverse=True):
+                for pid, name, units, spent in order["items"]:
+                    entry = found.setdefault(pid, {"name": name, "last": order["date"], "history": []})
+                    entry["history"].append({"date": order["date"], "units": units, "spent": spent})
+            self._bought = (self._revision, found)
+        return self._bought[1]
+
+    def category_text(self, product_id: int) -> str:
+        """Alle Kategorien eines Artikels, damit auch danach gesucht werden kann."""
+        return " ".join(((self._data or {}).get("categories") or {}).get(str(product_id), {}).values())
 
     def summary(self) -> dict[str, Any]:
         """Alle Werte im Format der Karte."""

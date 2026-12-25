@@ -1,5 +1,11 @@
 # Änderungen
 
+## 0.6.0
+
+- „Zuletzt gekauft am …“ mit Anzahl der Käufe an jedem Artikel, in der Produktansicht mit den einzelnen Käufen und Preisen
+- Neuer Bereich „Gekaufte Artikel“ unter „Bestellt“: alle früheren Käufe durchsuchen, sortieren und filtern
+- Aus der Suche mit einem Tippen in den eigenen Käufen weitersuchen
+
 ## 0.5.0
 
 - Ausgaben, Kategorien, Artikel, Guthaben, Taschen und Xtra kommen jetzt aus dieser Integration, HA-RohlikCZ wird dafür nicht mehr gebraucht

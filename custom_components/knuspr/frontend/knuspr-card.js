@@ -3,7 +3,7 @@
  * Inoffizielles Projekt, nicht von Knuspr. Produktbilder lädt der Browser direkt von Knuspr.
  * https://github.com/IngoPodolak/knuspr-card
  */
-const VERSION = "0.5.0";
+const VERSION = "0.6.0";
 const ICONS = {"spend": "M22,21H2V3H4V19H6V10H10V19H12V6H16V19H18V14H22V21Z", "eye": "M12,9A3,3 0 0,0 9,12A3,3 0 0,0 12,15A3,3 0 0,0 15,12A3,3 0 0,0 12,9M12,17A5,5 0 0,1 7,12A5,5 0 0,1 12,7A5,5 0 0,1 17,12A5,5 0 0,1 12,17M12,4.5C7,4.5 2.73,7.61 1,12C2.73,16.39 7,19.5 12,19.5C17,19.5 21.27,16.39 23,12C21.27,7.61 17,4.5 12,4.5Z", "eyeOff": "M12,9A3,3 0 0,1 15,12A3,3 0 0,1 12,15A3,3 0 0,1 9,12A3,3 0 0,1 12,9M12,4.5C17,4.5 21.27,7.61 23,12C21.27,16.39 17,19.5 12,19.5C7,19.5 2.73,16.39 1,12C2.73,7.61 7,4.5 12,4.5M3.18,12C4.83,15.36 8.24,17.5 12,17.5C15.76,17.5 19.17,15.36 20.82,12C19.17,8.64 15.76,6.5 12,6.5C8.24,6.5 4.83,8.64 3.18,12Z", "flash": "M7,2V13H10V22L17,10H13L17,2H7Z", "leaf": "M17,8C8,10 5.9,16.17 3.82,21.34L5.71,22L6.66,19.7C7.14,19.87 7.64,20 8,20C19,20 22,3 22,3C21,5 14,5.25 9,6.25C4,7.25 2,11.5 2,13.5C2,15.5 3.75,17.25 3.75,17.25C7,8 17,8 17,8Z", "cash": "M5,6H23V18H5V6M14,9A3,3 0 0,1 17,12A3,3 0 0,1 14,15A3,3 0 0,1 11,12A3,3 0 0,1 14,9M9,8A2,2 0 0,1 7,10V14A2,2 0 0,1 9,16H19A2,2 0 0,1 21,14V10A2,2 0 0,1 19,8H9M1,10H3V20H19V22H1V10Z", "people": "M16 4C16 2.9 16.9 2 18 2S20 2.9 20 4 19.1 6 18 6 16 5.1 16 4M20 22V16H22.5L20 8.4C19.7 7.6 19 7 18.1 7H18C17.1 7 16.4 7.6 16.1 8.4L15.2 11C16.3 11.6 17 12.7 17 14.1V22H20M12.5 11.5C13.3 11.5 14 10.8 14 10S13.3 8.5 12.5 8.5 11 9.2 11 10 11.7 11.5 12.5 11.5M5.5 6C6.6 6 7.5 5.1 7.5 4S6.6 2 5.5 2 3.5 2.9 3.5 4 4.4 6 5.5 6M7.5 22V15H9V9C9 7.9 8.1 7 7 7H4C2.9 7 2 7.9 2 9V15H3.5V22H7.5M14 22V18H15V14C15 13.2 14.3 12.5 13.5 12.5H11.5C10.7 12.5 10 13.2 10 14V18H11V22H14Z", "door": "M8,3C6.89,3 6,3.89 6,5V21H18V5C18,3.89 17.11,3 16,3H8M8,5H16V19H8V5M13,11V13H15V11H13Z", "down": "M7.41,8.58L12,13.17L16.59,8.58L18,10L12,16L6,10L7.41,8.58Z", "route": "M18,15A3,3 0 0,1 21,18A3,3 0 0,1 18,21C16.69,21 15.58,20.17 15.17,19H14V17H15.17C15.58,15.83 16.69,15 18,15M18,17A1,1 0 0,0 17,18A1,1 0 0,0 18,19A1,1 0 0,0 19,18A1,1 0 0,0 18,17M18,8A1.43,1.43 0 0,0 19.43,6.57C19.43,5.78 18.79,5.14 18,5.14C17.21,5.14 16.57,5.78 16.57,6.57A1.43,1.43 0 0,0 18,8M18,2.57A4,4 0 0,1 22,6.57C22,9.56 18,14 18,14C18,14 14,9.56 14,6.57A4,4 0 0,1 18,2.57M8.83,17H10V19H8.83C8.42,20.17 7.31,21 6,21A3,3 0 0,1 3,18C3,16.69 3.83,15.58 5,15.17V14H7V15.17C7.85,15.47 8.53,16.15 8.83,17M6,17A1,1 0 0,0 5,18A1,1 0 0,0 6,19A1,1 0 0,0 7,18A1,1 0 0,0 6,17M6,3A3,3 0 0,1 9,6C9,7.31 8.17,8.42 7,8.83V10H5V8.83C3.83,8.42 3,7.31 3,6A3,3 0 0,1 6,3M6,5A1,1 0 0,0 5,6A1,1 0 0,0 6,7A1,1 0 0,0 7,6A1,1 0 0,0 6,5M11,19V17H13V19H11M7,13H5V11H7V13Z", "coin": "M2,5H22V20H2V5M20,18V7H4V18H20M17,8A2,2 0 0,0 19,10V15A2,2 0 0,0 17,17H7A2,2 0 0,0 5,15V10A2,2 0 0,0 7,8H17M17,13V12C17,10.9 16.33,10 15.5,10C14.67,10 14,10.9 14,12V13C14,14.1 14.67,15 15.5,15C16.33,15 17,14.1 17,13M15.5,11A0.5,0.5 0 0,1 16,11.5V13.5A0.5,0.5 0 0,1 15.5,14A0.5,0.5 0 0,1 15,13.5V11.5A0.5,0.5 0 0,1 15.5,11M13,13V12C13,10.9 12.33,10 11.5,10C10.67,10 10,10.9 10,12V13C10,14.1 10.67,15 11.5,15C12.33,15 13,14.1 13,13M11.5,11A0.5,0.5 0 0,1 12,11.5V13.5A0.5,0.5 0 0,1 11.5,14A0.5,0.5 0 0,1 11,13.5V11.5A0.5,0.5 0 0,1 11.5,11M8,15H9V10H8L7,10.5V11.5L8,11V15Z", "medal": "M20,2H4V4L9.81,8.36C6.14,9.57 4.14,13.53 5.35,17.2C6.56,20.87 10.5,22.87 14.19,21.66C17.86,20.45 19.86,16.5 18.65,12.82C17.95,10.71 16.3,9.05 14.19,8.36L20,4V2M14.94,19.5L12,17.78L9.06,19.5L9.84,16.17L7.25,13.93L10.66,13.64L12,10.5L13.34,13.64L16.75,13.93L14.16,16.17L14.94,19.5Z", "recycle": "M21.82,15.42L19.32,19.75C18.83,20.61 17.92,21.06 17,21H15V23L12.5,18.5L15,14V16H17.82L15.6,12.15L19.93,9.65L21.73,12.77C22.25,13.54 22.32,14.57 21.82,15.42M9.21,3.06H14.21C15.19,3.06 16.04,3.63 16.45,4.45L17.45,6.19L19.18,5.19L16.54,9.6L11.39,9.69L13.12,8.69L11.71,6.24L9.5,10.09L5.16,7.59L6.96,4.47C7.37,3.64 8.22,3.06 9.21,3.06M5.05,19.76L2.55,15.43C2.06,14.58 2.13,13.56 2.64,12.79L3.64,11.06L1.91,10.06L7.05,10.14L9.7,14.56L7.97,13.56L6.56,16H11V21H7.4C6.47,21.07 5.55,20.61 5.05,19.76Z","filter":"M6,13H18V11H6M3,6V8H21V6M10,18H14V16H10V18Z","sort":"M9,3L5,7H8V14H10V7H13M16,17V10H14V17H11L15,21L19,17H16Z","basket":"M5.5,21C4.72,21 4.04,20.55 3.71,19.9V19.9L1.1,10.44L1,10A1,1 0 0,1 2,9H6.58L11.18,2.43C11.36,2.17 11.66,2 12,2C12.34,2 12.65,2.17 12.83,2.44L17.42,9H22A1,1 0 0,1 23,10L22.96,10.29L20.29,19.9C19.96,20.55 19.28,21 18.5,21H5.5M12,4.74L9,9H15L12,4.74M12,13A2,2 0 0,0 10,15A2,2 0 0,0 12,17A2,2 0 0,0 14,15A2,2 0 0,0 12,13Z","search":"M9.5,3A6.5,6.5 0 0,1 16,9.5C16,11.11 15.41,12.59 14.44,13.73L14.71,14H15.5L20.5,19L19,20.5L14,15.5V14.71L13.73,14.44C12.59,15.41 11.11,16 9.5,16A6.5,6.5 0 0,1 3,9.5A6.5,6.5 0 0,1 9.5,3M9.5,5C7,5 5,7 5,9.5C5,12 7,14 9.5,14C12,14 14,12 14,9.5C14,7 12,5 9.5,5Z","heart":"M12,21.35L10.55,20.03C5.4,15.36 2,12.27 2,8.5C2,5.41 4.42,3 7.5,3C9.24,3 10.91,3.81 12,5.08C13.09,3.81 14.76,3 16.5,3C19.58,3 22,5.41 22,8.5C22,12.27 18.6,15.36 13.45,20.03L12,21.35Z","heartO":"M12.1,18.55L12,18.65L11.89,18.55C7.14,14.24 4,11.39 4,8.5C4,6.5 5.5,5 7.5,5C9.04,5 10.54,6 11.07,7.36H12.93C13.46,6 14.96,5 16.5,5C18.5,5 20,6.5 20,8.5C20,11.39 16.86,14.24 12.1,18.55M16.5,3C14.76,3 13.09,3.81 12,5.08C10.91,3.81 9.24,3 7.5,3C4.42,3 2,5.41 2,8.5C2,12.27 5.4,15.36 10.55,20.03L12,21.35L13.45,20.03C18.6,15.36 22,12.27 22,8.5C22,5.41 19.58,3 16.5,3Z","plus":"M19,13H13V19H11V13H5V11H11V5H13V11H19V13Z","minus":"M19,13H5V11H19V13Z","trash":"M6,19A2,2 0 0,0 8,21H16A2,2 0 0,0 18,19V7H6V19M8,9H16V19H8V9M15.5,4L14.5,3H9.5L8.5,4H5V6H19V4H15.5Z","close":"M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z","back":"M20,11V13H8L13.5,18.5L12.08,19.92L4.16,12L12.08,4.08L13.5,5.5L8,11H20Z","next":"M4,11V13H16L10.5,18.5L11.92,19.92L19.84,12L11.92,4.08L10.5,5.5L16,11H4Z","chev":"M8.59,16.58L13.17,12L8.59,7.41L10,6L16,12L10,18L8.59,16.58Z","truck":"M3,13.5L2.25,12H7.5L6.9,10.5H2L1.25,9H9.05L8.45,7.5H1.11L0.25,6H4A2,2 0 0,1 6,4H18V8H21L24,12V17H22A3,3 0 0,1 19,20A3,3 0 0,1 16,17H12A3,3 0 0,1 9,20A3,3 0 0,1 6,17H4V13.5H3M19,18.5A1.5,1.5 0 0,0 20.5,17A1.5,1.5 0 0,0 19,15.5A1.5,1.5 0 0,0 17.5,17A1.5,1.5 0 0,0 19,18.5M20.5,9.5H18V12H22.46L20.5,9.5M9,18.5A1.5,1.5 0 0,0 10.5,17A1.5,1.5 0 0,0 9,15.5A1.5,1.5 0 0,0 7.5,17A1.5,1.5 0 0,0 9,18.5Z","home":"M10,20V14H14V20H19V12H22L12,3L2,12H5V20H10Z","percent":"M18.5,3.5L3.5,18.5L5.5,20.5L20.5,5.5M7,4A3,3 0 0,0 4,7A3,3 0 0,0 7,10A3,3 0 0,0 10,7A3,3 0 0,0 7,4M17,14A3,3 0 0,0 14,17A3,3 0 0,0 17,20A3,3 0 0,0 20,17A3,3 0 0,0 17,14Z","grid":"M3,11H11V3H3M3,21H11V13H3M13,21H21V13H13M13,3V11H21V3","list":"M17,9H7V7H17M17,13H7V11H17M14,17H7V15H14M12,3A1,1 0 0,1 13,4A1,1 0 0,1 12,5A1,1 0 0,1 11,4A1,1 0 0,1 12,3M19,3H14.82C14.4,1.84 13.3,1 12,1C10.7,1 9.6,1.84 9.18,3H5A2,2 0 0,0 3,5V19A2,2 0 0,0 5,21H19A2,2 0 0,0 21,19V5A2,2 0 0,0 19,3Z","repeat":"M17,17H7V14L3,18L7,22V19H19V13H17M7,7H17V10L21,6L17,2V5H5V11H7V7Z","alert":"M11,15H13V17H11V15M11,7H13V13H11V7M12,2C6.47,2 2,6.5 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M12,20A8,8 0 0,1 4,12A8,8 0 0,1 12,4A8,8 0 0,1 20,12A8,8 0 0,1 12,20Z","clock":"M12,20A8,8 0 0,0 20,12A8,8 0 0,0 12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20M12,2A10,10 0 0,1 22,12A10,10 0 0,1 12,22C6.47,22 2,17.5 2,12A10,10 0 0,1 12,2M12.5,7V12.25L17,14.92L16.25,16.15L11,13V7H12.5Z","cart":"M17,18C15.89,18 15,18.89 15,20A2,2 0 0,0 17,22A2,2 0 0,0 19,20C19,18.89 18.1,18 17,18M1,2V4H3L6.6,11.59L5.24,14.04C5.09,14.32 5,14.65 5,15A2,2 0 0,0 7,17H19V15H7.42A0.25,0.25 0 0,1 7.17,14.75C7.17,14.7 7.18,14.66 7.2,14.63L8.1,13H15.55C16.3,13 16.96,12.58 17.3,11.97L20.88,5.5C20.95,5.34 21,5.17 21,5A1,1 0 0,0 20,4H5.21L4.27,2M7,18C5.89,18 5,18.89 5,20A2,2 0 0,0 7,22A2,2 0 0,0 9,20C9,18.89 8.1,18 7,18Z","open":"M14,3V5H17.59L7.76,14.83L9.17,16.24L19,6.41V10H21V3M19,19H5V5H12V3H5C3.89,3 3,3.9 3,5V19A2,2 0 0,0 5,21H19A2,2 0 0,0 21,19V12H19V19Z","check":"M21,7L9,19L3.5,13.5L4.91,12.09L9,16.17L19.59,5.59L21,7Z","pin":"M12,11.5A2.5,2.5 0 0,1 9.5,9A2.5,2.5 0 0,1 12,6.5A2.5,2.5 0 0,1 14.5,9A2.5,2.5 0 0,1 12,11.5M12,2A7,7 0 0,0 5,9C5,14.25 12,22 12,22C12,22 19,14.25 19,9A7,7 0 0,0 12,2Z","card":"M20,8H4V6H20M20,18H4V12H20M20,4H4C2.89,4 2,4.89 2,6V18A2,2 0 0,0 4,20H20A2,2 0 0,0 22,18V6C22,4.89 21.1,4 20,4Z","note":"M20,2A2,2 0 0,1 22,4V16A2,2 0 0,1 20,18H6L2,22V4C2,2.89 2.9,2 4,2H20M4,4V17.17L5.17,16H20V4H4M6,7H18V9H6V7M6,11H15V13H6V11Z","bag":"M16,5V4A2,2 0 0,0 14,2H10A2,2 0 0,0 8,4V5A4,4 0 0,0 4,9V20A2,2 0 0,0 6,22H18A2,2 0 0,0 20,20V9A4,4 0 0,0 16,5M10,4H14V5H10V4M12,9L14,11L12,13L10,11L12,9M18,20H6V16H8V18H9V16H18V20M18,15H6V9A2,2 0 0,1 8,7H16A2,2 0 0,1 18,9V15Z","lock":"M8.5,2C6,2 4,4 4,6.5V7C2.89,7 2,7.89 2,9V18C2,19.11 2.89,20 4,20H8.72C10.18,21.29 12.06,22 14,22A8,8 0 0,0 22,14A8,8 0 0,0 14,6C13.66,6 13.32,6.03 13,6.08C12.76,3.77 10.82,2 8.5,2M8.5,4A2.5,2.5 0 0,1 11,6.5V7H6V6.5A2.5,2.5 0 0,1 8.5,4M14,8A6,6 0 0,1 20,14A6,6 0 0,1 14,20A6,6 0 0,1 8,14A6,6 0 0,1 14,8M13,10V15L16.64,17.19L17.42,15.9L14.5,14.15V10H13Z","star":"M12,1L9,9L1,12L9,15L12,23L15,15L23,12L15,9L12,1Z","refresh":"M17.65,6.35C16.2,4.9 14.21,4 12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20C15.73,20 18.84,17.45 19.73,14H17.65C16.83,16.33 14.61,18 12,18A6,6 0 0,1 6,12A6,6 0 0,1 12,6C13.66,6 15.14,6.69 16.22,7.78L13,11H20V4L17.65,6.35Z"};
 
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -60,6 +60,7 @@ svg{flex:none;display:block}small{font-size:13px;color:var(--t2)}b{font-weight:6
 .ht{position:absolute;left:10px;bottom:10px;color:#d81e05;pointer-events:none}.ht.no{color:#8a8d93}
 .ctl{position:absolute;right:8px;bottom:8px}.add{width:46px;height:46px;border-radius:50%;background:var(--k);color:var(--k-fg);display:grid;place-items:center}.stp{height:44px;border-radius:22px;background:var(--k);color:var(--k-fg);display:flex;align-items:center;font-weight:700;font-size:16px}.stp button{width:36px;height:44px;display:grid;place-items:center}.stp span{min-width:18px;text-align:center}.stp.gr{background:var(--s2);color:var(--t);height:40px}.stp.gr button{width:34px;height:40px}
 .prc{display:flex;align-items:center;gap:8px;min-height:30px}.pp{font-size:23px;font-weight:800;line-height:1;display:flex;align-items:flex-start;border-radius:8px}.pp.sale{padding:4px 6px;background:#ffe55a;color:#1c2529}.pp sup{font-size:12px;line-height:1.1;margin-left:1px;vertical-align:0}.pp em{font:600 13px/1 inherit;font-size:13px;font-style:normal;align-self:flex-end;margin-left:2px}del{color:var(--t2);font-size:14px}
+.bgt{display:flex;gap:4px;align-items:flex-start;font-size:12px;line-height:1.35;color:var(--t2)}.bgt svg{color:var(--k);margin-top:1px}
 .nm{font-size:14px;line-height:1.3;font-weight:500;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-align:left;overflow-wrap:anywhere}.nm img{width:14px;height:14px;border-radius:50%;object-fit:cover;vertical-align:-2px;margin-right:4px}
 .big .ph{border-radius:28px;max-height:460px}.big{display:grid;gap:16px}.tablet .big,.desktop .big{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}.big .pp{font-size:36px}.big .pp sup{font-size:18px}.big h2{margin:8px 0 3px;font-size:21px;line-height:1.25}.stack{display:flex;flex-direction:column;gap:10px;align-items:flex-start}.stack>*{max-width:100%}
 .bx{background:var(--s1);border-radius:24px;padding:14px 16px;display:flex;flex-direction:column;gap:11px;width:100%}.bx>.h{color:var(--t2);font-size:14px}.nut{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}.nut div{background:var(--s1);border-radius:16px;padding:10px 12px;display:flex;flex-direction:column}
@@ -281,7 +282,7 @@ class KnusprCard extends HTMLElement {
     this._show().then(() => { const s = this._scroller(); if (s) s.scrollTop = previous.scroll || 0; });
   }
   _paintNav() {
-    const active = this._view.name === "shelf" && this._view.kind === "sales" ? "sales" : this._view.name;
+    const active = this._view.name === "shelf" && this._view.kind === "sales" ? "sales" : this._view.name === "purchases" ? "orders" : this._view.name;
     this._$(".sd").innerHTML = MENU.map(([id, label, ic]) => `<button data-act="menu" data-id="${id}" class="${active === id ? "on" : ""}" ${active === id ? 'aria-current="page"' : ""}>${icon(ic, 24)}<span>${label}</span></button>`).join("");
     // Am Handy nur auf den Hauptseiten, sonst fehlt der Platz.
     this._$(".sd").hidden = this._layout === "phone" && !MENU.some(([id]) => id === active);
@@ -323,10 +324,12 @@ class KnusprCard extends HTMLElement {
     return `<div class="prc"><span class="pp ${sale ? "sale" : ""}" style="${p.price_bg ? `background:${p.price_bg};` : ""}${p.price_fg && p.price_bg ? `color:${p.price_fg}` : ""}" aria-label="${money(p.price)}">${whole}<sup>${cents}</sup><em>€</em></span>${p.original_price != null ? `<del>${money(p.original_price)}</del>` : ""}</div>`;
   }
   _amount(p) { return [esc(p.amount), p.unit_price ? `${money(p.unit_price)}/${esc(unitName(p.unit))}` : ""].filter(Boolean).join(" | "); }
+  _bought(day) { return new Date(`${day}T12:00:00`).toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" }); }
   _tile(p) {
     this._products.set(p.id, p);
+    const open = p.page === false ? "disabled" : `data-act="product" data-id="${p.id}"`;
     const product = p.badges.filter((b) => b.pos === "product"), price = p.badges.filter((b) => b.pos === "price");
-    return `<article class="pt ${p.in_stock ? "" : "out"}"><div class="ph"><button class="open" data-act="product" data-id="${p.id}" aria-label="${esc(p.name)}">${img(p.image)}</button><div class="tb">${product.map((b) => this._badge(b)).join("")}</div><span class="ht ${p.favourite ? "" : "no"}">${icon(p.favourite ? "heart" : "heartO", 20)}</span>${p.in_stock ? `<div class="ctl" data-ctl="${p.id}">${this._control(p.id)}</div>` : ""}</div>${this._price(p)}${price.length ? `<div>${price.map((b) => this._badge(b)).join(" ")}</div>` : ""}<button class="nm" data-act="product" data-id="${p.id}">${p.flag ? img(p.flag) : ""}${esc(p.name)}</button><small>${p.in_stock ? this._amount(p) : "Ausverkauft"}</small></article>`;
+    return `<article class="pt ${p.in_stock ? "" : "out"}"><div class="ph"><button class="open" ${open} aria-label="${esc(p.name)}">${img(p.image)}</button><div class="tb">${product.map((b) => this._badge(b)).join("")}</div><span class="ht ${p.favourite ? "" : "no"}">${icon(p.favourite ? "heart" : "heartO", 20)}</span>${p.in_stock ? `<div class="ctl" data-ctl="${p.id}">${this._control(p.id)}</div>` : ""}</div>${this._price(p)}${price.length ? `<div>${price.map((b) => this._badge(b)).join(" ")}</div>` : ""}<button class="nm" ${open}>${p.flag ? img(p.flag) : ""}${esc(p.name)}</button><small>${p.in_stock ? this._amount(p) : p.gone ? "Nicht mehr im Sortiment" : "Ausverkauft"}</small>${p.bought ? `<small class="bgt">${icon("check", 14)}<span>Zuletzt gekauft am ${this._bought(p.bought.last)}${p.bought.times > 1 ? ` · ${p.bought.times}×` : ""}</span></small>` : ""}</article>`;
   }
   _skeleton(n, cls) { return `<div class="${cls}">${`<div class="pt skel"><div class="ph"></div><u></u><u></u></div>`.repeat(n)}</div>`; }
   _grid(list) { return `<div class="grid">${list.map((p) => this._tile(p)).join("")}</div>`; }
@@ -402,7 +405,7 @@ class KnusprCard extends HTMLElement {
   async _view_search(paint, alive) {
     const { query, sort = "recommended" } = this._view;
     this._loadFilters({ query }, alive);
-    await this._pages(paint, alive, this._head(`„${query}“`) + this._tools() + `<small id="window" hidden></small>`, async (offset) => {
+    await this._pages(paint, alive, this._head(`„${query}“`) + this._tools() + `<button class="row inb" data-act="inbought">${icon("list", 20)}<span class="tx"><b>In deinen Käufen suchen</b></span>${icon("chev", 20)}</button><small id="window" hidden></small>`, async (offset) => {
       const data = { query, offset: offset || 0, sort, filters: this._chosen() };
       const result = await this._cached(`q:${JSON.stringify(data)}`, "search", data, 120000);
       if (alive() && result.window) setTimeout(() => { const note = this._$("#window"); if (note) { note.hidden = false; note.textContent = `Sortiert sind die ${result.window} passendsten von ${result.total} Treffern.`; } });
@@ -461,7 +464,7 @@ class KnusprCard extends HTMLElement {
     for (const b of input.nextElementSibling.children) b.hidden = !b.textContent.toLowerCase().includes(q);
   }
   async _filterChanged() {
-    if (this._view.name === "favourites") { this._favGroups(); this._paintFilters(); return; }
+    if (["favourites", "purchases"].includes(this._view.name)) { this._favGroups(); this._paintFilters(); return; }
     this._hits = null;
     const v = this._view;
     this._paintFilters();
@@ -470,12 +473,26 @@ class KnusprCard extends HTMLElement {
 
   // --- Favoriten: alles liegt vor, deshalb filtert und sortiert die Karte selbst ---
   async _view_favourites(paint, alive) {
-    if (!this._fav) { if (!paint(this._head("Favoriten") + this._skeleton(8, "grid"))) return; }
-    const data = await this._cached("fav", "favourites", {}, 900000);
+    await this._ownList(paint, alive, { key: "fav", action: "favourites", title: "Favoriten", find: "In Favoriten suchen", sorts: [["recommended", "Standard"]] });
+  }
+  async _view_purchases(paint, alive) {
+    await this._ownList(paint, alive, { key: "bought", action: "purchases", title: "Gekaufte Artikel", find: "In deinen Käufen suchen", sorts: [["recommended", "Zuletzt gekauft"], ["often", "Am häufigsten"]], tabs: this._orderTabs("purchases") });
+  }
+  _orderTabs(active) { return `<div class="sg" role="group" aria-label="Bereich">${[["orders", "Bestellungen"], ["purchases", "Gekaufte Artikel"]].map(([id, label]) => `<button data-act="otab" data-id="${id}" class="${id === active ? "on" : ""}" aria-pressed="${id === active}">${label}</button>`).join("")}</div>`; }
+  async _ownList(paint, alive, o) {
+    const tabs = o.tabs || "";
+    if (!this._cache.has(o.key) && !paint(tabs + this._head(o.title) + this._skeleton(8, "grid"))) return;
+    const data = await this._cached(o.key, o.action, {}, 900000);
     if (!alive()) return;
+    if (data.loading || data.error && !data.total) {
+      this._cache.delete(o.key);
+      paint(`${tabs}${this._head(o.title)}<div class="empty">${icon("list", 40)}<span>${esc(data.loading ? "Deine Bestellungen werden zum ersten Mal ausgewertet. Das dauert etwa eine Minute." : data.error)}</span></div>`);
+      if (data.loading) setTimeout(() => { if (alive() && this.isConnected) this._show(); }, 4000);
+      return;
+    }
     this._fav = data.products;
     this._favGroups();
-    paint(`${this._head("Favoriten", `${data.total} Produkte`)}<div class="sb">${icon("search", 20)}<input data-fav type="search" placeholder="In Favoriten suchen" aria-label="In Favoriten suchen" value="${esc(this._view.text || "")}"></div>${this._tools([["recommended", "Standard"], ...SORTS.slice(1), ["name", "Name A–Z"]])}<div id="favs"></div>`);
+    paint(`${tabs}${this._head(o.title, `${data.total} Produkte`)}<div class="sb">${icon("search", 20)}<input data-fav type="search" placeholder="${o.find}" aria-label="${o.find}" value="${esc(this._view.text || "")}"></div>${this._tools([...o.sorts, ...SORTS.slice(1), ["name", "Name A–Z"]])}<div id="favs"></div>`);
     this._paintFavourites();
   }
   _favTest(id, p) {
@@ -483,6 +500,7 @@ class KnusprCard extends HTMLElement {
     if (key === "marke") return p.brand === value;
     if (key === "sales") return p.original_price != null;
     if (key === "stock") return p.in_stock;
+    if (key === "favourite") return p.favourite;
     if (key === "knuspr-eigenmarken") return !!p.own;
     return p.badges.some((b) => b.pos === "product" && b.text === value);
   }
@@ -490,13 +508,13 @@ class KnusprCard extends HTMLElement {
   _favList(filters = this._chosen()) {
     const brands = filters.filter((f) => f.startsWith("marke:")), rest = filters.filter((f) => !f.startsWith("marke:"));
     const words = (this._view.text || "").toLowerCase().split(/\s+/).filter(Boolean);
-    return this._fav.filter((p) => rest.every((f) => this._favTest(f, p)) && (!brands.length || brands.some((f) => this._favTest(f, p))) && words.every((w) => `${p.name} ${p.brand || ""}`.toLowerCase().includes(w)));
+    return this._fav.filter((p) => rest.every((f) => this._favTest(f, p)) && (!brands.length || brands.some((f) => this._favTest(f, p))) && words.every((w) => `${p.name} ${p.brand || ""} ${p.terms || ""}`.toLowerCase().includes(w)));
   }
   _favGroups() {
     const chosen = this._chosen(), rest = chosen.filter((f) => !f.startsWith("marke:"));
     const count = (id) => this._favList(id.startsWith("marke:") ? [...rest, id] : [...new Set([...chosen, id])]).length;
     const badges = [...new Set(this._fav.flatMap((p) => p.badges.filter((b) => b.pos === "product").map((b) => b.text)))];
-    const options = [["stock:1", "Verfügbar"], ["sales:sales", "Angebote"], ["knuspr-eigenmarken:1", "Knuspr Eigenmarken"], ...badges.map((t) => [`badge:${t}`, t])];
+    const options = [["stock:1", "Verfügbar"], ["sales:sales", "Angebote"], ...(this._view.name === "purchases" ? [["favourite:1", "Favoriten"]] : []), ["knuspr-eigenmarken:1", "Knuspr Eigenmarken"], ...badges.map((t) => [`badge:${t}`, t])];
     const brands = [...new Set(this._fav.map((p) => p.brand).filter(Boolean))].sort((a, b) => a.localeCompare(b, "de"));
     const build = (list) => list.map(([id, title]) => ({ id, title, count: count(id) })).filter((o) => o.count || chosen.includes(o.id));
     this._groups = [{ tag: "options", title: "Optionen", options: build(options) }, { tag: "marke", title: "Marke", options: build(brands.map((b) => [`marke:${b}`, b])) }].filter((g) => g.options.length);
@@ -510,10 +528,11 @@ class KnusprCard extends HTMLElement {
     const last = (value) => value ?? Infinity;
     if (sort === "price-asc") list.sort((a, b) => last(a.price) - last(b.price));
     if (sort === "price-desc") list.sort((a, b) => (b.price || 0) - (a.price || 0));
+    if (sort === "often") list.sort((a, b) => (b.bought?.times || 0) - (a.bought?.times || 0));
     if (sort === "name") list.sort((a, b) => a.name.localeCompare(b.name, "de"));
     if (sort === "unit-price-asc") list.sort((a, b) => !a.unit_price - !b.unit_price || units[b.unit] - units[a.unit] || a.unit.localeCompare(b.unit) || a.unit_price - b.unit_price);
     const limit = v.limit || 40;
-    this._$("#favs").innerHTML = list.length ? this._grid(list.slice(0, limit)) + (list.length > limit ? `<div style="margin-top:16px">${btn("favmore", `Weitere ${list.length - limit} anzeigen`)}</div>` : "") : `<div class="empty">Kein Favorit passt dazu.</div>`;
+    this._$("#favs").innerHTML = list.length ? this._grid(list.slice(0, limit)) + (list.length > limit ? `<div style="margin-top:16px">${btn("favmore", `Weitere ${list.length - limit} anzeigen`)}</div>` : "") : `<div class="empty">${v.name === "purchases" ? "Dazu hast du noch nichts gekauft." : "Kein Favorit passt dazu."}</div>`;
   }
   async _view_categories(paint) {
     paint(this._head("Kategorien") + `<div class="cg">${`<div class="sk" style="aspect-ratio:1;border-radius:24px"></div>`.repeat(9)}</div>`);
@@ -528,7 +547,9 @@ class KnusprCard extends HTMLElement {
     if (!alive()) return;
     this._products.set(p.id, p);
     const facts = NUTRITION.filter(([k]) => p.nutrition[k]).map(([k, label]) => `<div><small>${label}</small><b>${Number(p.nutrition[k].amount).toLocaleString("de-DE")} ${esc(p.nutrition[k].unit.replace("kCal", "kcal"))}</b></div>`).join("");
-    paint(body(p, [p.countries.length ? `<div class="bx"><span class="h">Herkunft</span>${esc(p.countries.join(", "))}</div>` : "", p.ingredients ? `<div class="bx"><span class="h">Zutaten</span>${esc(p.ingredients)}</div>` : "", p.allergens.length ? `<div class="bx"><span class="h">Allergene</span>${esc(p.allergens.join(", "))}</div>` : "", facts ? `<div class="bx"><span class="h">Nährwerte${p.portion ? ` je ${esc(p.portion)}` : ""}</span><div class="nut">${facts}</div></div>` : ""].join("")) + (p.category_id ? `<section class="sh" id="similar"></section>` : ""));
+    const past = p.bought?.history || [];
+    const bought = past.length ? `<div class="bx"><div class="ln"><b>Zuletzt gekauft am ${this._bought(p.bought.last)}</b><small>${p.bought.times}-mal gekauft</small></div>${past.slice(0, 6).map((x) => `<div class="ln"><small>${this._bought(x.date)}</small><small>${esc(x.units)} × ${money(x.units ? x.spent / x.units : x.spent)}</small></div>`).join("")}${p.bought.times > 6 ? `<small>und ${p.bought.times - 6} weitere Käufe</small>` : ""}</div>` : "";
+    paint(body(p, [bought, p.countries.length ? `<div class="bx"><span class="h">Herkunft</span>${esc(p.countries.join(", "))}</div>` : "", p.ingredients ? `<div class="bx"><span class="h">Zutaten</span>${esc(p.ingredients)}</div>` : "", p.allergens.length ? `<div class="bx"><span class="h">Allergene</span>${esc(p.allergens.join(", "))}</div>` : "", facts ? `<div class="bx"><span class="h">Nährwerte${p.portion ? ` je ${esc(p.portion)}` : ""}</span><div class="nut">${facts}</div></div>` : ""].join("")) + (p.category_id ? `<section class="sh" id="similar"></section>` : ""));
     if (!p.category_id) return;
     const data = { kind: "normal", category: p.category_id, size: 12 };
     const similar = await this._cached(`shelf:${JSON.stringify(data)}`, "shelf", data).catch(() => null);
@@ -568,7 +589,7 @@ class KnusprCard extends HTMLElement {
       ${btn("reload", "Kasse aktualisieren", "refresh")}`;
   }
   async _view_orders(paint, alive) {
-    if (!paint(this._head("Bestellungen") + `<div class="sk" style="height:200px;border-radius:24px"></div>`)) return;
+    if (!paint(this._orderTabs("orders") + this._head("Bestellungen") + `<div class="sk" style="height:200px;border-radius:24px"></div>`)) return;
     const data = await this._cached("orders", "orders", { limit: 10 }, 60000);
     if (!alive()) return;
     const box = (o) => {
@@ -577,7 +598,7 @@ class KnusprCard extends HTMLElement {
     };
     this._orders = data.orders;
     const up = data.orders.filter((o) => o.state === "UPCOMING"), done = data.orders.filter((o) => o.state !== "UPCOMING");
-    paint(this._head("Bestellungen") + (up.length ? `<div class="sht"><b>Kommend</b></div>${up.map(box).join("")}` : "") + (done.length ? `<div class="sht"><b>Geliefert</b></div>${done.map(box).join("")}<small>Reklamieren geht nur innerhalb der Frist von Knuspr.</small>` : "") || `<div class="empty">Noch keine Bestellungen.</div>`);
+    paint(this._orderTabs("orders") + this._head("Bestellungen") + (up.length ? `<div class="sht"><b>Kommend</b></div>${up.map(box).join("")}` : "") + (done.length ? `<div class="sht"><b>Geliefert</b></div>${done.map(box).join("")}<small>Reklamieren geht nur innerhalb der Frist von Knuspr.</small>` : "") || `<div class="empty">Noch keine Bestellungen.</div>`);
   }
   async _view_claim(paint) {
     const order = this._orders.find((o) => o.id === this._view.id), v = this._view;
@@ -982,6 +1003,8 @@ class KnusprCard extends HTMLElement {
       case "option": this._toggleFilter(id); return this._filterChanged();
       case "resetfilters": v.filters = []; return this._filterChanged();
       case "closefilters": return this._$("dialog").close();
+      case "otab": this._view = { name: id }; this._scroller().scrollTop = 0; return this._show();
+      case "inbought": return this._go("purchases", { text: v.query });
       case "favmore": v.limit = (v.limit || 40) + 40; return this._paintFavourites();
       case "qty": return this._change(Number(id), Number(node.dataset.step));
       case "cart": return this._go("cart");
