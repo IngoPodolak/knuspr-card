@@ -1,5 +1,9 @@
 # Änderungen
 
+## 0.6.4
+
+- Design „OLED“: flach und rahmenlos, nur Eingeschaltetes bekommt eine Fläche
+
 ## 0.6.3
 
 - Design „Standard“: Die Kachel hat jetzt dieselbe Fläche wie Bubble Card
