@@ -1,5 +1,9 @@
 # Änderungen
 
+## 0.6.2
+
+- Designs: Die Karte folgt dem Stil-Umschalter (`hc-style-card`) und lässt sich im Editor einzeln einstellen: Dunkel, Hell, OLED, Smart Mirror, Frosted Glass, Frosted Hell, Liquid Glass, Window Glow (`design:`)
+
 ## 0.6.1
 
 - Kompakte Kachel in denselben Maßen wie Bubble Card (50 px hoch, Symbol 38 px, gleiche Schriftgrößen)
